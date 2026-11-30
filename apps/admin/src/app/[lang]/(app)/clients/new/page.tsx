@@ -1,0 +1,45 @@
+import type { Locale } from "@repo/i18n/config";
+import { sharedMessages } from "@repo/i18n/messages";
+import { FormSkeleton } from "@repo/ui/dashboard/skeletons";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { requireUser } from "@/auth";
+import { Notice, PageHeader } from "@/components/ui";
+import { getDictionary, getLocale } from "@/i18n/get-dictionary";
+import { canChangeSensitiveClientData, canEditClients } from "@/lib/access";
+import { NewClientForm } from "./new-client-form";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getDictionary()).clients.new };
+}
+
+export default async function NewClientPage() {
+  const locale = await getLocale();
+  const dict = await getDictionary();
+  return (
+    <div className="max-w-4xl space-y-6">
+      <PageHeader
+        kicker={dict.menu.groups.relationship}
+        title={dict.clients.new}
+        description={dict.clients.newIntro}
+        back={{ href: `/${locale}/clients`, label: dict.clients.title }}
+      />
+      <Suspense fallback={<FormSkeleton label={sharedMessages[locale].shell.loading} />}>
+        <NewClient locale={locale} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function NewClient({ locale }: { locale: Locale }) {
+  const [user, dict] = await Promise.all([requireUser(), getDictionary()]);
+  if (!canEditClients(user)) return <Notice>{dict.common.noPermission}</Notice>;
+  return (
+    <NewClientForm
+      locale={locale}
+      t={dict.clients}
+      errors={dict.errors}
+      canChangeSensitive={canChangeSensitiveClientData(user)}
+    />
+  );
+}

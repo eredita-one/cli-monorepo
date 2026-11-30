@@ -15,16 +15,27 @@
     "./dashboard/blocks": "./src/dashboard/blocks.tsx",
     "./dashboard/styles": "./src/dashboard/styles.ts",
     "./preferences": "./src/preferences/preferences-view.tsx",
-    "./dashboard/table-kit": "./src/dashboard/table-kit.tsx"
+    "./dashboard/table-kit": "./src/dashboard/table-kit.tsx",
+    "./dashboard/skeletons": "./src/dashboard/skeletons.tsx",
+    "./form": "./src/form/index.ts",
+    "./dialog": "./src/dialog.tsx",
+    "./toaster": "./src/toaster.tsx",
+    "./flash": "./src/flash.ts"
   },
   "scripts": {
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@base-ui/react": "catalog:",
     "@repo/auth": "workspace:*",
     "@repo/i18n": "workspace:*",
-    "lucide-react": "catalog:"
+    "@repo/validation": "workspace:*",
+    "libphonenumber-js": "catalog:",
+    "lucide-react": "catalog:",
+    "react-imask": "catalog:",
+    "react-phone-number-input": "catalog:",
+    "sonner": "catalog:"
   },
   "peerDependencies": {
     "next": "^16.3.0",

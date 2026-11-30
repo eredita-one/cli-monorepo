@@ -38,6 +38,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Dictionary } from "@/i18n/types";
 
@@ -306,11 +307,7 @@ export function PortfolioOverview({
             money={money}
             t={t.portfolio}
             onOpen={openClient}
-            onViewAll={() =>
-              setNotice(
-                format(t.portfolio.viewAllDone, { count: TOTALS.clients }),
-              )
-            }
+            viewAllHref={`/${locale}/clients`}
           />
         </>
       )}
@@ -322,12 +319,13 @@ function PortfolioTable({
   money,
   t,
   onOpen,
-  onViewAll,
+  viewAllHref,
 }: {
   money: Intl.NumberFormat;
   t: Dictionary["overview"]["portfolio"];
   onOpen: (client: PortfolioClient) => void;
-  onViewAll: () => void;
+  /** A carteira desta visão é fictícia; o botão leva à lista real de clientes. */
+  viewAllHref: string;
 }) {
   const [search, setSearch] = useState("");
   const [profile, setProfile] = useState<Profile | "all">("all");
@@ -384,14 +382,10 @@ function PortfolioTable({
       titleId="portfolio-heading"
       description={t.description}
       actions={
-        <button
-          type="button"
-          className={buttonClass("outline", "sm")}
-          onClick={onViewAll}
-        >
+        <Link href={viewAllHref} className={buttonClass("outline", "sm")}>
           <Users aria-hidden />
           {t.viewAll}
-        </button>
+        </Link>
       }
     >
       <TableToolbar

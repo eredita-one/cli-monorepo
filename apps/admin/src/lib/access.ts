@@ -7,8 +7,12 @@ const USERS_MANAGE = "admin.access.users.manage";
 const PROFILES_MANAGE = "admin.access.profiles.manage";
 const CONSULTOR_MANAGE = "admin.access.consultor.manage";
 const CONTABIL_MANAGE = "admin.access.contabil.manage";
+const CLIENTS_VIEW = "admin.clients.view";
+const CLIENTS_EDIT = "admin.clients.edit";
+const CLIENTS_SENSITIVE = "admin.clients.sensitive.view";
 
 export const SECTIONS = {
+  clients: [CLIENTS_VIEW],
   users: [USERS_MANAGE, CONSULTOR_MANAGE, CONTABIL_MANAGE],
   profiles: [USERS_MANAGE, PROFILES_MANAGE, CONSULTOR_MANAGE, CONTABIL_MANAGE],
   audit: ["admin.access.audit.view"],
@@ -23,6 +27,15 @@ export function canAny(user: StaffUser, permissions: readonly string[]) {
 }
 
 export const canCreateUsers = (user: StaffUser) => can(user, USERS_MANAGE);
+
+/** Gravar no cadastro de clientes (a API exige ver + editar). */
+export const canEditClients = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, CLIENTS_EDIT);
+
+/**
+ * Ver sem máscara e alterar os dados sensíveis dos clientes (CPF, passaporte, estado civil,
+ * regime e país do casamento). Sem ela, a API devolve esses dados mascarados ou nulos.
+ */
+export const canChangeSensitiveClientData = (user: StaffUser) => can(user, CLIENTS_SENSITIVE);
 
 /** Áreas em que a pessoa pode criar/editar perfis (a API confere o resto). */
 export function definableApps(user: StaffUser): StaffApp[] {

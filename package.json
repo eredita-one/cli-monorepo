@@ -16,6 +16,7 @@
     "build:consultor": "pnpm --filter consultor build",
     "build:cliente": "pnpm --filter cliente build",
     "lint": "pnpm -r lint",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test"
   }
 }

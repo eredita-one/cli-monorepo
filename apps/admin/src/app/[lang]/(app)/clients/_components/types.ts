@@ -1,0 +1,43 @@
+import type { FieldMetadata, SubmissionResult } from "@conform-to/react";
+import type { Dictionary } from "@/i18n/types";
+import type { DocumentMatch, PossibleDuplicate } from "@/lib/clients-api";
+
+export type ClientsText = Dictionary["clients"];
+export type ErrorsText = Dictionary["errors"];
+
+/** Estado das Server Actions do cadastro de clientes. */
+export type ClientFormState = {
+  /** Resultado para o Conform (erros por campo, valores enviados). */
+  result?: SubmissionResult<string[]>;
+  /** Gravou: a tela mostra o snackbar e fecha a edição. */
+  ok?: boolean;
+  /** Erro geral (código da API): aparece no formulário e no snackbar. */
+  error?: { code: string; details?: unknown };
+  /** Novo cliente com documento de pessoa já cadastrada (409 PERSON_DOCUMENT_MATCH). */
+  match?: DocumentMatch;
+  /** Novo cliente sem documento, com o mesmo nome de outra pessoa. */
+  duplicates?: PossibleDuplicate[];
+  /** Quem já tem o documento (409 PERSON_DOCUMENT_TAKEN), para a mensagem do campo. */
+  takenBy?: string;
+} | null;
+
+export type ClientAction = (state: ClientFormState, formData: FormData) => Promise<ClientFormState>;
+
+/**
+ * Metadado de campo do Conform sem o tipo do schema: os grupos de campos servem tanto ao
+ * formulário de cadastro (todas as seções) quanto à edição de uma seção da ficha.
+ */
+export type AnyField = FieldMetadata<unknown, Record<string, unknown>, string[]> & {
+  getFieldList: () => AnyField[];
+  getFieldset: () => AnyFields;
+};
+export type AnyFields = Record<string, AnyField>;
+
+/** Valores iniciais de um formulário da ficha (texto, "on" de checkbox, listas). */
+export type FormDefaults = Record<string, string | undefined | Record<string, string>[]>;
+
+/** As ações de lista do formulário (Conform) que os grupos de campos usam. */
+export type ListIntents = {
+  insert(payload: { name: string; defaultValue?: unknown }): void;
+  remove(payload: { name: string; index: number }): void;
+};

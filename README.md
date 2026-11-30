@@ -12,7 +12,8 @@ apps/
 packages/
   auth/                 ponte com a api-backend (login, sessão, proxy)
   i18n/                 idiomas, proxy de idioma, carregador de dicionários
-  ui/                   componentes compartilhados (painel, login, marca, 404)
+  ui/                   componentes compartilhados (painel, login, marca, 404, campos, snackbar)
+  validation/           regras de formulário: documentos, países, schemas Zod (sem React)
   typescript-config/    tsconfig base (base.json, nextjs.json)
   eslint-config/        ESLint compartilhado (next, library)
 ```
@@ -29,6 +30,7 @@ pnpm dev:contabil      # só o contabil (porta 3001)
 pnpm build             # build de todos os apps
 pnpm lint              # lint de apps e pacotes
 pnpm typecheck         # checagem de tipos de apps e pacotes
+pnpm test              # testes dos pacotes que têm (hoje, @repo/validation, com Vitest)
 ```
 
 Em produção, `next start` usa a porta da variável `PORT` (padrão 3000).
@@ -109,6 +111,54 @@ passa a sua configuração:
   app) define o tema claro, o dourado (`gold-*`) e as cores de superfície e texto
   (`canvas`, `line`, `ink-*`). O app define só a sua paleta `brand-*`. O `dark:` só vale
   com a classe `.dark`, que ainda não é usada.
+
+- **Snackbar:** o `DashboardFrame` já traz o `<Toaster>` (Sonner), então vale para todos os
+  apps logados e sobrevive à troca de página. Num Client Component,
+  `import { toast } from "@repo/ui/toaster"`. Para uma mensagem que atravesse um
+  `redirect()` (ex.: "Cliente cadastrado" ao abrir a ficha), a Server Action chama
+  `setFlash(mensagem)` de `@repo/ui/flash`: um cookie de poucos segundos, lido e apagado
+  pela página seguinte. Regra: sucesso no snackbar; erro de campo embaixo do campo; erro
+  geral no snackbar e no formulário.
+- **Carregando:** esqueletos no formato da tela em `@repo/ui/dashboard/skeletons`
+  (`TableSkeleton`, `SheetSkeleton`, `FormSkeleton`), como fallback do `<Suspense>`. Botão
+  de envio: `PendingButton` (`@repo/ui/form`), com ícone girando e `aria-busy`.
+
+## Formulários e validação
+
+- **`@repo/validation`** (sem React, testado com Vitest): CPF, CNPJ (inclusive o
+  alfanumérico de 2026), passaporte e código postal por país, com a **mesma regra e os
+  mesmos casos de teste** da api-backend; o catálogo de documentos espelhado; a lista de
+  países ISO 3166-1 que a API aceita (`countryOptions(locale)`, nomes por
+  `Intl.DisplayNames`, Brasil, Itália e Portugal no topo); e os schemas Zod do cadastro de
+  clientes. As mensagens de erro são **códigos** com os mesmos nomes de regra da API
+  (`required`, `isCpf`, `postalCode`…): a tela traduz o código, venha do navegador ou da API.
+- **Formulários com Conform** (`@conform-to/react` + `@conform-to/zod/v4`): o mesmo schema
+  valida no navegador e na Server Action. No `onSubmit`, o envio é despachado à mão com
+  `startTransition` (o React 19 limparia os campos depois de um erro); sem JavaScript, o
+  `action` faz o envio comum. Os erros de validação da API voltam por campo
+  (`documents.0.number` vira `documents[0].number`, `formFieldName`).
+- **Campos** (`@repo/ui/form`): `Field` (rótulo, erro embaixo com o id que o Conform usa),
+  `MaskedInput` (react-imask: CPF, CNPJ alfanumérico, CEP, CAP), `PhoneField`
+  (react-phone-number-input: DDI com bandeira, valor E.164 num campo oculto; bandeiras do
+  próprio pacote), `CountrySelect` (Base UI Combobox com busca) e `SelectField` (Base UI
+  Select). Modais: `ModalDialog` (`@repo/ui/dialog`, `<dialog>` nativo); os popups dos
+  campos dentro dele se abrem no próprio diálogo (senão ficariam atrás).
+
+## Cadastro de clientes (admin)
+
+`apps/admin/src/app/[lang]/(app)/clients/`, sobre a API `/admin/clients`:
+
+- **Lista** (`/clients`): busca sem acento, filtros por tipo e país, ordem por nome ou mais
+  recentes e paginação feitas pela API, com o estado no endereço (o "voltar" funciona).
+- **Novo cliente** (`/clients/new`): escolhe pessoa física ou jurídica e preenche uma tela
+  com todas as seções (documentos, endereços e nacionalidades em listas). Avisos: documento
+  de pessoa já cadastrada (vincular ou trocar o documento) e possível cadastro repetido pelo
+  nome (cadastrar mesmo assim).
+- **Ficha** (`/clients/[id]`): cartões por seção, cada um com o seu "Editar" (salva só
+  aquela parte); documentos e endereços com adicionar, editar, remover e tornar principal.
+- **Permissões:** ver `admin.clients.view`; gravar + `admin.clients.edit`; sem
+  `admin.clients.sensitive.view`, CPF, passaporte, estado civil e regime aparecem como
+  "Restrito" e não podem ser alterados (a API mascara e recusa).
 
 ## Componentes compartilhados e Tailwind
 

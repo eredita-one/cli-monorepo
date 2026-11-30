@@ -14,10 +14,10 @@ import {
   Landmark,
   LayoutDashboard,
   LockKeyhole,
+  Network,
   ScrollText,
   Shield,
   ShieldCheck,
-  UserRound,
   Users,
   WalletCards,
 } from "lucide-react";
@@ -37,12 +37,14 @@ export const MENU = [
     items: [{ id: "overview", path: "", icon: LayoutDashboard, exact: true }],
   },
   {
+    // As pessoas com quem a Eredità se relaciona, cada uma pelo seu papel (o menu mostra
+    // papéis, nunca "Pessoas"). A ficha do cliente é a visão 360°: não há item próprio.
     id: "relationship",
     icon: Handshake,
     open: true,
     items: [
-      { id: "clients", path: "clients", icon: Users, soon: true },
-      { id: "client360", path: "client-360", icon: UserRound, soon: true },
+      { id: "clients", path: "clients", icon: Users },
+      { id: "network", path: "network", icon: Network, soon: true },
       { id: "timeline", path: "timeline", icon: Activity, soon: true },
     ],
   },

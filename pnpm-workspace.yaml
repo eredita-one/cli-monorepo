@@ -16,7 +16,21 @@ catalog:
   "@types/node": ^20
   "@types/react": ^19
   "@types/react-dom": ^19
+  # Formulários e campos (cadastro de clientes, 29/11/2026). Versões exatas, publicadas
+  # há pelo menos duas semanas na data da escolha.
+  zod: 4.6.7
+  "@conform-to/react": 1.21.3
+  "@conform-to/zod": 1.21.3
+  react-phone-number-input: 3.4.18
+  libphonenumber-js: 1.13.16
+  react-imask: 7.6.1
+  "@base-ui/react": 1.9.0
+  sonner: 2.0.8
+  # Testes dos pacotes sem Next (mesma versão da api-backend).
+  vitest: 4.1.12
 
 allowBuilds:
+  # O script de instalação só imprime uma mensagem de patrocínio.
+  core-js-pure: false
   sharp: false
   unrs-resolver: false

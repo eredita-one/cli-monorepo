@@ -1,0 +1,157 @@
+"use client";
+
+import { getFormProps, useForm } from "@conform-to/react";
+import { parseWithZod } from "@conform-to/zod/v4";
+import { format } from "@repo/i18n/format";
+import { buttonClass } from "@repo/ui/dashboard/styles";
+import { PendingButton } from "@repo/ui/form";
+import { CLIENT_SECTIONS, type ClientSection } from "@repo/validation/clients";
+import { Pencil } from "lucide-react";
+import { type ReactNode, startTransition, useActionState, useState } from "react";
+import { updateClientSectionAction } from "../actions";
+import { FormErrorBanner, useActionFeedback } from "./feedback";
+import type { AnyFields, ClientsText, ErrorsText, FormDefaults, ListIntents } from "./types";
+
+/** Cartão da ficha: título, ações e conteúdo. */
+export function SheetCard({
+  title,
+  actions,
+  children,
+  className = "",
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`rounded-xl border border-line bg-white p-5 shadow-[0_2px_7px_rgb(21_55_41/0.02)] ${className}`}>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
+        {actions ? <div className="flex flex-wrap gap-1.5">{actions}</div> : null}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Cartão de uma seção da ficha com o seu "Editar": a edição acontece ali mesmo e salva só
+ * aquela seção (PATCH com os campos dela). Sem permissão de editar, só leitura.
+ */
+export function EditableCard({
+  section,
+  title,
+  clientId,
+  locale,
+  t,
+  errors,
+  canEdit,
+  defaultValue,
+  view,
+  renderFields,
+  className,
+}: {
+  section: ClientSection;
+  title: string;
+  clientId: string;
+  locale: string;
+  t: ClientsText;
+  errors: ErrorsText;
+  canEdit: boolean;
+  defaultValue: FormDefaults;
+  view: ReactNode;
+  renderFields: (fields: AnyFields, form: ListIntents) => ReactNode;
+  className?: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <SheetCard
+      title={title}
+      className={className}
+      actions={
+        canEdit && !editing ? (
+          <button
+            type="button"
+            aria-label={format(t.actions.editSection, { section: title })}
+            onClick={() => setEditing(true)}
+            className={buttonClass("ghost", "sm")}
+          >
+            <Pencil aria-hidden />
+            {t.actions.edit}
+          </button>
+        ) : undefined
+      }
+    >
+      {editing ? (
+        <SectionEditForm
+          section={section}
+          clientId={clientId}
+          locale={locale}
+          t={t}
+          errors={errors}
+          defaultValue={defaultValue}
+          renderFields={renderFields}
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        view
+      )}
+    </SheetCard>
+  );
+}
+
+function SectionEditForm({
+  section,
+  clientId,
+  locale,
+  t,
+  errors,
+  defaultValue,
+  renderFields,
+  onDone,
+}: {
+  section: ClientSection;
+  clientId: string;
+  locale: string;
+  t: ClientsText;
+  errors: ErrorsText;
+  defaultValue: FormDefaults;
+  renderFields: (fields: AnyFields, form: ListIntents) => ReactNode;
+  onDone: () => void;
+}) {
+  const [state, action, pending] = useActionState(updateClientSectionAction, null);
+  const [form, fields] = useForm({
+    id: `client-${section}`,
+    lastResult: state?.result,
+    // O schema muda com a seção; os valores iniciais vêm da ficha (já no formato do campo).
+    defaultValue: defaultValue as never,
+    shouldValidate: "onBlur",
+    shouldRevalidate: "onInput",
+    onValidate: ({ formData }) => parseWithZod(formData, { schema: CLIENT_SECTIONS[section].schema }),
+    // Despacho à mão: o React 19 não limpa os campos depois de um erro.
+    onSubmit(event, { formData }) {
+      event.preventDefault();
+      startTransition(() => action(formData));
+    },
+  });
+  useActionFeedback(state, { okMessage: t.flash.saved, onOk: onDone, errors });
+
+  return (
+    <form {...getFormProps(form)} action={action} className="space-y-4">
+      <input type="hidden" name="lang" value={locale} />
+      <input type="hidden" name="clientId" value={clientId} />
+      <input type="hidden" name="section" value={section} />
+      <FormErrorBanner state={state} hasFieldErrors={Object.keys(form.allErrors).length > 0} t={t} errors={errors} />
+      {renderFields(fields as unknown as AnyFields, form)}
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line-soft pt-3">
+        <button type="button" onClick={onDone} className={buttonClass("outline", "sm")}>
+          {t.actions.cancel}
+        </button>
+        <PendingButton pending={pending} size="sm">
+          {pending ? t.actions.saving : t.actions.save}
+        </PendingButton>
+      </div>
+    </form>
+  );
+}

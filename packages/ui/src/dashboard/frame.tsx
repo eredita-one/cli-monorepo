@@ -9,6 +9,7 @@ import { Breadcrumbs } from "./breadcrumbs";
 import type { NavGroup } from "./menu";
 import { MenuSearch } from "./menu-search";
 import { type DashboardNotification, NotificationsButton } from "./notifications";
+import { DashboardToaster } from "../toaster";
 import { DashboardShell, type ShellBrand } from "./shell";
 import { SidebarNav } from "./sidebar-nav";
 import { topbarIconButton } from "./styles";
@@ -96,6 +97,12 @@ export function DashboardFrame({
     : [];
 
   return (
+    <>
+    {/* Snackbar do painel: fica na moldura, então sobrevive à troca de página. Lê o
+        endereço (usePathname): em rotas com [id], só existe na requisição. */}
+    <Suspense fallback={null}>
+      <DashboardToaster />
+    </Suspense>
     <DashboardShell
       brand={brand}
       labels={t}
@@ -173,6 +180,7 @@ export function DashboardFrame({
     >
       {children}
     </DashboardShell>
+    </>
   );
 }
 
