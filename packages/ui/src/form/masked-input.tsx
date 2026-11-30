@@ -16,6 +16,14 @@ const MASKS = {
     definitions: { "#": /[0-9A-Za-z]/ },
     prepareChar: (value: string) => value.toUpperCase(),
   },
+  /** Codice fiscale (Itália): 16 letras e números, em maiúsculas. */
+  codiceFiscale: {
+    mask: "################",
+    definitions: { "#": /[0-9A-Za-z]/ },
+    prepareChar: (value: string) => value.toUpperCase(),
+  },
+  /** Partita IVA (Itália): 11 dígitos. */
+  partitaIva: { mask: "00000000000" },
   /** CEP do Brasil. */
   cep: { mask: "00000-000" },
   /** CAP da Itália. */
@@ -42,7 +50,7 @@ export function MaskedInput({
       {...props}
       value={value}
       onAccept={(next: string) => setValue(next)}
-      inputMode={kind === "cnpj" ? "text" : "numeric"}
+      inputMode={kind === "cnpj" || kind === "codiceFiscale" ? "text" : "numeric"}
       autoComplete="off"
       className={`${fieldClass(invalid)} ${className}`}
     />

@@ -10,6 +10,10 @@ const CONTABIL_MANAGE = "admin.access.contabil.manage";
 const CLIENTS_VIEW = "admin.clients.view";
 const CLIENTS_EDIT = "admin.clients.edit";
 const CLIENTS_SENSITIVE = "admin.clients.sensitive.view";
+const CLIENTS_HISTORY = "admin.clients.history.view";
+const DOCUMENTS_VIEW = "admin.documents.view";
+const DOCUMENTS_ATTACH = "admin.documents.attach";
+const DOCUMENTS_REMOVE = "admin.documents.remove";
 
 export const SECTIONS = {
   clients: [CLIENTS_VIEW],
@@ -36,6 +40,18 @@ export const canEditClients = (user: StaffUser) => can(user, CLIENTS_VIEW) && ca
  * regime e país do casamento). Sem ela, a API devolve esses dados mascarados ou nulos.
  */
 export const canChangeSensitiveClientData = (user: StaffUser) => can(user, CLIENTS_SENSITIVE);
+
+/** Aba "Histórico" da ficha: permissão própria, além de ver o cliente (como a API exige). */
+export const canViewClientHistory = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, CLIENTS_HISTORY);
+
+/** Aba "Documentos" da ficha (repositório de arquivos): ver a lista, abrir e baixar. */
+export const canViewClientDocuments = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, DOCUMENTS_VIEW);
+
+/** Enviar documentos e arquivos e editar tipo e nome (a API exige ver o cliente também). */
+export const canAttachClientDocuments = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, DOCUMENTS_ATTACH);
+
+/** Remover documentos e arquivos. */
+export const canRemoveClientDocuments = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, DOCUMENTS_REMOVE);
 
 /** Áreas em que a pessoa pode criar/editar perfis (a API confere o resto). */
 export function definableApps(user: StaffUser): StaffApp[] {

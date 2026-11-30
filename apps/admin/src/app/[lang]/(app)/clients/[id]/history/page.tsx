@@ -1,0 +1,102 @@
+import type { Locale } from "@repo/i18n/config";
+import { sharedMessages } from "@repo/i18n/messages";
+import { TableSkeleton } from "@repo/ui/dashboard/skeletons";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { requireUser } from "@/auth";
+import { Notice } from "@/components/ui";
+import { getDictionary, getLocale } from "@/i18n/get-dictionary";
+import { canViewClientHistory } from "@/lib/access";
+import { clientsApi } from "@/lib/clients-api";
+import { isHistoryCategory } from "@/lib/history-categories";
+import { load } from "@/lib/server";
+import { HistoryBrowser } from "./history-browser";
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+const PAGE_SIZE = 25;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const dict = await getDictionary();
+  return { title: `${dict.clients.tabs.history} · ${dict.clients.title}` };
+}
+
+/** Aba "Histórico": a auditoria do cliente. Permissão própria (`admin.clients.history.view`). */
+export default async function ClientHistoryPage({
+  params,
+  searchParams,
+}: PageProps<"/[lang]/clients/[id]/history">) {
+  const locale = await getLocale();
+  return (
+    <Suspense fallback={<TableSkeleton label={sharedMessages[locale].shell.loading} rows={6} columns={3} />}>
+      <ClientHistory locale={locale} params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+/** Filtro e página vindos do endereço; valor estranho é ignorado (não vira erro da API). */
+function parse(params: SearchParams) {
+  const one = (key: string) => {
+    const value = params[key];
+    return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+  };
+  const page = Number.parseInt(one("page"), 10);
+  const category = one("category");
+  return {
+    page: Number.isFinite(page) && page > 1 ? page : 1,
+    category: isHistoryCategory(category) ? category : "",
+  } as const;
+}
+
+async function ClientHistory({
+  locale,
+  params,
+  searchParams,
+}: {
+  locale: Locale;
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const [{ id }, query, user, dict] = await Promise.all([
+    params,
+    searchParams.then(parse),
+    requireUser(),
+    getDictionary(),
+  ]);
+  // A aba nem aparece sem a permissão; o endereço digitado mostra o aviso.
+  if (!canViewClientHistory(user)) return <Notice>{dict.common.noPermission}</Notice>;
+
+  const fetchPage = (page: number) =>
+    load(() =>
+      clientsApi.history(id, { page, pageSize: PAGE_SIZE, category: query.category || undefined }),
+    );
+  const first = await fetchPage(query.page);
+  if ("error" in first) {
+    if (first.error === "not-found") notFound();
+    return <Notice>{dict.common.noPermission}</Notice>;
+  }
+
+  let result = first.data;
+  let page = query.page;
+  // Página além da última (ex.: depois de filtrar): mostra a última.
+  const last = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  if (page > last) {
+    page = last;
+    const retry = await fetchPage(last);
+    if ("data" in retry) result = retry.data;
+  }
+
+  return (
+    <HistoryBrowser
+      locale={locale}
+      entries={result.items}
+      total={result.total}
+      page={page}
+      pageSize={PAGE_SIZE}
+      category={query.category}
+      systemLabel={dict.common.system}
+      t={dict.clients}
+    />
+  );
+}

@@ -118,7 +118,10 @@ export function DocumentsCard({
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                  ) : null}
+                  ) : (
+                    // Documentos nacionais: o país e o equivalente do outro país (CPF ↔ CF).
+                    <p className="text-xs text-ink-muted">{t.documentHints[document.type]}</p>
+                  )}
                 </div>
                 {canEdit ? (
                   <div className="flex flex-wrap items-center gap-1">

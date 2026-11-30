@@ -50,7 +50,8 @@ export function TextField({
   type = "text",
   autoComplete = "off",
   maxLength,
-}: Common & { type?: "text" | "email"; autoComplete?: string; maxLength?: number }) {
+  placeholder,
+}: Common & { type?: "text" | "email"; autoComplete?: string; maxLength?: number; placeholder?: string }) {
   const { key, ...props } = getInputProps(field, { type });
   return (
     <Field id={field.id} label={label} error={errorOf(field, t)} hint={hint} required={required} className={className}>
@@ -60,6 +61,7 @@ export function TextField({
         // A validação é do Zod e da API (mensagens traduzidas), não do navegador.
         required={false}
         maxLength={maxLength}
+        placeholder={placeholder}
         autoComplete={autoComplete}
         className={fieldClass(!!field.errors)}
       />
@@ -178,7 +180,15 @@ export function PhoneInputField({ field, label, t, locale, className }: Common &
   );
 }
 
-/** Número do documento com a máscara do tipo (CPF e CNPJ); passaporte em texto. */
+/** Máscara de digitação de cada documento (o passaporte vai em texto livre). */
+const DOCUMENT_MASKS = {
+  CPF: "cpf",
+  CNPJ: "cnpj",
+  CODICE_FISCALE: "codiceFiscale",
+  PARTITA_IVA: "partitaIva",
+} as const satisfies Partial<Record<DocumentType, string>>;
+
+/** Número do documento com a máscara do tipo; passaporte em texto. */
 export function DocumentNumberField({
   field,
   label,
@@ -209,7 +219,7 @@ export function DocumentNumberField({
         <MaskedInput
           key={`${field.key}-${type}`}
           {...aria}
-          kind={type === "CPF" ? "cpf" : "cnpj"}
+          kind={DOCUMENT_MASKS[type]}
           defaultValue={initial(field)}
           invalid={!!field.errors}
         />

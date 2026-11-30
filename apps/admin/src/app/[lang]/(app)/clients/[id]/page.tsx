@@ -8,27 +8,26 @@ import { requireUser } from "@/auth";
 import { Notice } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { canChangeSensitiveClientData, canEditClients } from "@/lib/access";
-import { clientsApi } from "@/lib/clients-api";
-import { load } from "@/lib/server";
+import { loadClient } from "./client-data";
 import { ClientSheet } from "./client-sheet";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).clients.title };
 }
 
-export default async function ClientPage({ params }: PageProps<"/[lang]/clients/[id]">) {
+/** Aba "Dados" (o cabeçalho e as abas vêm do layout). */
+export default async function ClientDataPage({ params }: PageProps<"/[lang]/clients/[id]">) {
   const locale = await getLocale();
   return (
-    <Suspense fallback={<SheetSkeleton label={sharedMessages[locale].shell.loading} />}>
-      <ClientDetail locale={locale} params={params} />
+    <Suspense fallback={<SheetSkeleton label={sharedMessages[locale].shell.loading} header={false} />}>
+      <ClientData locale={locale} params={params} />
     </Suspense>
   );
 }
 
-async function ClientDetail({ locale, params }: { locale: Locale; params: Promise<{ id: string }> }) {
+async function ClientData({ locale, params }: { locale: Locale; params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [user, dict] = await Promise.all([requireUser(), getDictionary()]);
-  const result = await load(() => clientsApi.get(id));
+  const [user, dict, result] = await Promise.all([requireUser(), getDictionary(), loadClient(id)]);
   if ("error" in result) {
     if (result.error === "not-found") notFound();
     return <Notice>{dict.common.noPermission}</Notice>;

@@ -9,7 +9,8 @@
 export const PERSON_TYPES = ["NATURAL_PERSON", "LEGAL_ENTITY"] as const;
 export type PersonType = (typeof PERSON_TYPES)[number];
 
-export const DOCUMENT_TYPES = ["CPF", "CNPJ", "PASSPORT"] as const;
+/** Na ordem em que aparecem para escolher: Brasil, Itália, passaporte. */
+export const DOCUMENT_TYPES = ["CPF", "CNPJ", "CODICE_FISCALE", "PARTITA_IVA", "PASSPORT"] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
 const SEPARATORS = /[\s.\-/]/g;
@@ -75,6 +76,49 @@ export function formatCnpj(cnpj: string): string {
   return `${cnpj.slice(0, 2)}.${cnpj.slice(2, 5)}.${cnpj.slice(5, 8)}/${cnpj.slice(8, 12)}-${cnpj.slice(12)}`;
 }
 
+// ─── Codice fiscale e partita IVA (Itália) ────────────────────────────────────
+// Mesma regra da API (`api-backend/src/modules/persons/domain/documents.ts`).
+
+const CF_PATTERN =
+  /^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/;
+
+/** Valor de cada caractere nas posições ímpares (1ª, 3ª…), pela tabela oficial. */
+const CF_ODD: Record<string, number> = {
+  "0": 1, "1": 0, "2": 5, "3": 7, "4": 9, "5": 13, "6": 15, "7": 17, "8": 19, "9": 21,
+  A: 1, B: 0, C: 5, D: 7, E: 9, F: 13, G: 15, H: 17, I: 19, J: 21, K: 2, L: 4, M: 18,
+  N: 20, O: 11, P: 3, Q: 6, R: 8, S: 12, T: 14, U: 16, V: 10, W: 22, X: 25, Y: 24, Z: 23,
+};
+const cfEven = (char: string) => (/\d/.test(char) ? Number(char) : char.charCodeAt(0) - 65);
+const OMOCODIA = "LMNPQRSTUV";
+const cfDigit = (char: string) => (/\d/.test(char) ? Number(char) : OMOCODIA.indexOf(char));
+
+/**
+ * Codice fiscale de pessoa física (equivalente italiano do CPF): 16 caracteres, com o
+ * caractere de controle; aceita a omocodia (dígitos trocados por letras).
+ */
+export function normalizeCodiceFiscale(value: string): string | null {
+  const cf = value.replace(/\s/g, "").toUpperCase();
+  if (!CF_PATTERN.test(cf)) return null;
+  const day = cfDigit(cf[9]!) * 10 + cfDigit(cf[10]!);
+  if (!((day >= 1 && day <= 31) || (day >= 41 && day <= 71))) return null;
+  let sum = 0;
+  for (let i = 0; i < 15; i++) sum += i % 2 === 0 ? CF_ODD[cf[i]!]! : cfEven(cf[i]!);
+  return cf[15] === String.fromCharCode(65 + (sum % 26)) ? cf : null;
+}
+
+/** Partita IVA (equivalente italiano do CNPJ): 11 dígitos com o dígito de controle. */
+export function normalizePartitaIva(value: string): string | null {
+  const piva = value.replace(/\s/g, "").toUpperCase().replace(/^IT/, "");
+  if (!/^\d{11}$/.test(piva) || /^0{11}$/.test(piva)) return null;
+  let sum = 0;
+  for (let i = 0; i < 10; i++) {
+    const digit = Number(piva[i]);
+    if (i % 2 === 0) sum += digit;
+    else sum += digit * 2 > 9 ? digit * 2 - 9 : digit * 2;
+  }
+  return Number(piva[10]) === (10 - (sum % 10)) % 10 ? piva : null;
+}
+
 // ─── Passaporte ───────────────────────────────────────────────────────────────
 
 /** Número do passaporte: de 5 a 20 letras e números, em maiúsculas. */
@@ -112,9 +156,11 @@ export type DocumentRule = {
   /** Mascarado e só alterável com a permissão de dados sensíveis. */
   sensitive: boolean;
   /** Regra devolvida quando o número é inválido (o mesmo nome da API). */
-  invalidConstraint: "isCpf" | "isCnpj" | "isPassportNumber";
+  invalidConstraint: "isCpf" | "isCnpj" | "isCodiceFiscale" | "isPartitaIva" | "isPassportNumber";
   normalize(number: string): string | null;
   format(number: string): string;
+  /** O documento equivalente do outro país (CPF ↔ codice fiscale, CNPJ ↔ partita IVA). */
+  equivalent?: DocumentType;
 };
 
 /** Espelho do catálogo de documentos da API. */
@@ -128,6 +174,7 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentRule> = {
     invalidConstraint: "isCpf",
     normalize: normalizeCpf,
     format: formatCpf,
+    equivalent: "CODICE_FISCALE",
   },
   CNPJ: {
     personType: "LEGAL_ENTITY",
@@ -138,6 +185,29 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentRule> = {
     invalidConstraint: "isCnpj",
     normalize: normalizeCnpj,
     format: formatCnpj,
+    equivalent: "PARTITA_IVA",
+  },
+  CODICE_FISCALE: {
+    personType: "NATURAL_PERSON",
+    country: "IT",
+    singlePerPerson: true,
+    hasIssueDetails: false,
+    sensitive: true,
+    invalidConstraint: "isCodiceFiscale",
+    normalize: normalizeCodiceFiscale,
+    format: (number) => number,
+    equivalent: "CPF",
+  },
+  PARTITA_IVA: {
+    personType: "LEGAL_ENTITY",
+    country: "IT",
+    singlePerPerson: true,
+    hasIssueDetails: false,
+    sensitive: false,
+    invalidConstraint: "isPartitaIva",
+    normalize: normalizePartitaIva,
+    format: (number) => number,
+    equivalent: "CNPJ",
   },
   PASSPORT: {
     personType: "NATURAL_PERSON",

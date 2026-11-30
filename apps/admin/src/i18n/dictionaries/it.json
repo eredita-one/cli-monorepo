@@ -348,12 +348,18 @@
     "PERSON_DOCUMENT_MATCH": "Uno dei documenti appartiene già a una persona registrata.",
     "CLIENT_POSSIBLE_DUPLICATE": "Esiste già una persona con lo stesso nome.",
     "CLIENT_ALREADY_EXISTS": "Questa persona è già cliente.",
+    "ATTACHMENT_NOT_FOUND": "Documento non trovato: potrebbe essere stato rimosso.",
+    "ATTACHMENT_FILE_NOT_FOUND": "File non trovato: potrebbe essere stato rimosso.",
+    "ATTACHMENT_FILE_INVALID": "File rifiutato: {fileName}.",
+    "ATTACHMENT_LAST_FILE": "È l’unico file del documento: rimuovi l’intero documento.",
+    "STORAGE_UNAVAILABLE": "L’archivio dei file non è disponibile. Riprova più tardi o avvisa l’assistenza.",
     "UNKNOWN": "Non è stato possibile completare l'operazione."
   },
   "permissions": {
     "admin.clients.view": "Vedere portafoglio e scheda dei clienti",
     "admin.clients.edit": "Registrare e modificare clienti",
     "admin.clients.sensitive.view": "Vedere e modificare i dati sensibili dei clienti (CPF, passaporto, stato civile e regime patrimoniale)",
+    "admin.clients.history.view": "Vedere la cronologia delle modifiche dei clienti (chi ha cambiato cosa e quando)",
     "admin.clients.family.view": "Vedere famiglia e rete di relazioni",
     "admin.clients.family.edit": "Modificare famiglia e rete di relazioni",
     "admin.properties.view": "Vedere immobili e movimenti",
@@ -453,7 +459,7 @@
       "civil": "Stato civile",
       "parents": "Genitori",
       "contact": "Contatti",
-      "documents": "Documenti",
+      "documents": "Documenti di identità",
       "addresses": "Indirizzi",
       "notes": "Note"
     },
@@ -514,7 +520,6 @@
       "noNationalities": "Nessuna cittadinanza indicata.",
       "firstIsPrimary": "Il primo dell'elenco è il principale.",
       "documentTypeFixed": "Il tipo non cambia: per cambiarlo, rimuovi e registrane un altro.",
-      "brazilianDocument": "CPF e CNPJ sono sempre del Brasile.",
       "sensitiveDocuments": "CPF e passaporto sono dati sensibili: per registrarli serve il permesso."
     },
     "sexes": {
@@ -546,6 +551,8 @@
     "documentTypes": {
       "CPF": "CPF",
       "CNPJ": "CNPJ",
+      "CODICE_FISCALE": "Codice fiscale",
+      "PARTITA_IVA": "Partita IVA",
       "PASSPORT": "Passaporto"
     },
     "addressTypes": {
@@ -676,7 +683,185 @@
       "arrayMaxSize": "Troppi elementi.",
       "documentTaken": "Questo documento è già registrato per un'altra persona.",
       "documentTakenBy": "Questo documento appartiene a {name}.",
-      "invalid": "Valore non valido."
+      "invalid": "Valore non valido.",
+      "isCodiceFiscale": "Codice fiscale non valido (16 caratteri, con il carattere di controllo).",
+      "isPartitaIva": "Partita IVA non valida (11 cifre)."
+    },
+    "tabs": {
+      "label": "Sezioni della scheda",
+      "data": "Dati",
+      "documents": "Documenti",
+      "history": "Cronologia",
+      "properties": "Immobili",
+      "services": "Servizi",
+      "fiscal": "Fiscale",
+      "journey": "Percorso",
+      "soon": "In arrivo"
+    },
+    "upcoming": {
+      "kicker": "In sviluppo",
+      "note": "Questa scheda è ancora in sviluppo: le informazioni compariranno qui quando il modulo sarà pronto.",
+      "properties": "Immobili del cliente in Brasile e in Italia: dati dell’immobile, catasto, valori di acquisto e di mercato, costi e affitti.",
+      "services": "Servizi acquistati dal cliente (consulenza, gestione, relocation), con importi, pagamenti e stato.",
+      "fiscal": "Adempimenti fiscali del cliente in Italia e in Brasile (IMU, dichiarazioni, F24), insieme al commercialista.",
+      "journey": "Percorso di relocation: le tappe dal contratto alla residenza (codice fiscale, visto o cittadinanza, documenti, casa, arrivo)."
+    },
+    "history": {
+      "intro": "Chi ha cambiato cosa e quando, dal più recente al più vecchio.",
+      "filter": "Tipo di evento",
+      "categories": {
+        "all": "Tutti",
+        "profile": "Anagrafica e dati",
+        "documents": "Documenti di identità",
+        "addresses": "Indirizzi",
+        "attachments": "Documenti (file)"
+      },
+      "empty": "Nessun evento registrato finora.",
+      "emptyFiltered": "Nessun evento di questo tipo.",
+      "unknownActor": "Utente rimosso",
+      "showing": "Eventi {from}–{to} di {total}",
+      "page": "Pagina {page} di {pages}",
+      "previous": "Pagina precedente",
+      "next": "Pagina successiva",
+      "yes": "Sì",
+      "no": "No",
+      "emptyValue": "—",
+      "previousValue": "Prima: {value}",
+      "newPrimary": "Nuovo principale: {value}",
+      "events": {
+        "PersonCreated": "Anagrafica creata",
+        "PersonUpdated": "Dati modificati",
+        "PersonDocumentAdded": "Documento aggiunto: {document}",
+        "PersonDocumentUpdated": "Documento modificato: {document}",
+        "PersonDocumentRemoved": "Documento rimosso: {document}",
+        "PersonPrimaryDocumentChanged": "Documento principale cambiato: {document}",
+        "AddressAdded": "Indirizzo aggiunto: {address}",
+        "AddressUpdated": "Indirizzo modificato: {address}",
+        "AddressRemoved": "Indirizzo rimosso: {address}",
+        "PrimaryAddressChanged": "Indirizzo principale cambiato: {address}",
+        "PersonRoleAssigned": "È diventato cliente",
+        "PersonRoleAssignedLinked": "Collegato come cliente (l’anagrafica esisteva già)",
+        "AttachmentAdded": "Documento caricato: {document} — {files}",
+        "AttachmentUpdated": "Documento modificato: {document}",
+        "AttachmentFilesAdded": "File aggiunti: {document} — {files}",
+        "AttachmentFileRemoved": "File rimosso: {file} da {document}",
+        "AttachmentRemoved": "Documento rimosso: {document} — {files}",
+        "unknown": "Evento registrato: {type}"
+      }
+    },
+    "documentHints": {
+      "CPF": "Brasile. In Italia l'equivalente è il codice fiscale.",
+      "CNPJ": "Brasile. In Italia l'equivalente è la partita IVA.",
+      "CODICE_FISCALE": "Italia. Equivale al CPF brasiliano.",
+      "PARTITA_IVA": "Italia. Equivale al CNPJ brasiliano.",
+      "PASSPORT": "Possono essercene più di uno (es. doppia cittadinanza)."
+    },
+    "attachments": {
+      "intro": "Archivio dei file personali del cliente: ogni documento con uno o più file (PDF, JPG o PNG, fino a 10 MB ciascuno).",
+      "filter": "Gruppo",
+      "all": "Tutti",
+      "groups": {
+        "identity": "Identità e cittadinanza",
+        "residence": "Residenza",
+        "incomeAndBank": "Reddito e banca",
+        "propertyAndContracts": "Immobili e contratti",
+        "tax": "Fiscale",
+        "education": "Istruzione",
+        "other": "Altro"
+      },
+      "kinds": {
+        "PASSPORT": "Passaporto",
+        "CODICE_FISCALE": "Codice fiscale",
+        "ID_CARD": "Documento d’identità (carta d’identità / RG)",
+        "ITALIAN_BIRTH_CERTIFICATE": "Atto di nascita italiano",
+        "BRAZILIAN_BIRTH_CERTIFICATE": "Atto di nascita brasiliano",
+        "MARRIAGE_CERTIFICATE": "Atto di matrimonio",
+        "PROOF_OF_RESIDENCE": "Prova di residenza",
+        "PROOF_OF_INCOME": "Prova di reddito",
+        "POWER_OF_ATTORNEY": "Procura",
+        "BANK_DOCUMENT": "Documento bancario",
+        "DEED": "Atto notarile",
+        "CONTRACT": "Contratto",
+        "TAX_DOCUMENT": "Documento fiscale",
+        "SCHOOL_RECORD": "Certificato di studi / diploma",
+        "OTHER": "Altro"
+      },
+      "fields": {
+        "kind": "Tipo di documento",
+        "name": "Nome o dettaglio",
+        "files": "File"
+      },
+      "placeholders": {
+        "name": "Es.: fronte e retro, anno 2024",
+        "nameOther": "Es.: lettera del consolato"
+      },
+      "hints": {
+        "name": "Facoltativo: ciò che distingue questo documento da altri dello stesso tipo.",
+        "nameOther": "Obbligatorio per il tipo Altro: indica di che documento si tratta.",
+        "files": "PDF, JPG o PNG, fino a 10 MB ciascuno; fino a 10 file per invio.",
+        "addFiles": "I file vengono aggiunti in fondo al documento, dopo quelli esistenti."
+      },
+      "dropTitle": "Trascina qui i file",
+      "dropAction": "oppure fai clic per sceglierli",
+      "empty": "Nessun documento caricato.",
+      "emptyHint": "Carica passaporti, atti, attestazioni e altri file del cliente.",
+      "emptyFiltered": "Nessun documento in questo gruppo.",
+      "fileCount": {
+        "one": "{count} file",
+        "other": "{count} file"
+      },
+      "uploadedBy": "Caricato da {name} il {date}",
+      "fileTypes": {
+        "pdf": "PDF",
+        "image": "Immagine"
+      },
+      "actions": {
+        "upload": "Carica documento",
+        "addFiles": "Aggiungi file",
+        "edit": "Modifica",
+        "view": "Apri",
+        "download": "Scarica",
+        "removeFile": "Rimuovi file",
+        "removeDocument": "Rimuovi documento",
+        "send": "Carica",
+        "sending": "Caricamento…",
+        "saving": "Registrazione…",
+        "removeFromList": "Togli dall’elenco",
+        "previous": "Immagine precedente",
+        "next": "Immagine successiva",
+        "opening": "Apertura…"
+      },
+      "dialogs": {
+        "upload": "Carica documento",
+        "addFiles": "Aggiungi file",
+        "edit": "Modifica documento",
+        "removeFile": "Rimuovi file",
+        "removeFileBody": "Rimuovere il file {file} da {document}? Viene cancellato dall’archivio.",
+        "removeDocument": "Rimuovi documento",
+        "removeDocumentBody": "Rimuovere {document} con {files}? I file vengono cancellati dall’archivio.",
+        "lastFileBody": "{file} è l’unico file di {document}: per toglierlo, rimuovi l’intero documento. Il file viene cancellato dall’archivio.",
+        "viewer": "Immagine {n} di {total}"
+      },
+      "problems": {
+        "unsupportedType": "Formato non accettato: carica PDF, JPG o PNG.",
+        "unsupportedContent": "Il contenuto non è un PDF, JPG o PNG valido.",
+        "tooLarge": "Più grande di 10 MB.",
+        "empty": "File vuoto.",
+        "missing": "Il file non è arrivato all’archivio: riprova.",
+        "uploadFailed": "Caricamento non riuscito: controlla la connessione e riprova.",
+        "noFiles": "Scegli almeno un file.",
+        "tooMany": "Al massimo {max} file per invio: togline {extra} dall’elenco.",
+        "attachmentFull": "Il documento ha già {count} file e il limite è {max}: togline {extra} dall’elenco.",
+        "fixFiles": "Togli dall’elenco i file con problemi per caricare."
+      },
+      "progress": "{done} di {total} file caricati…",
+      "flash": {
+        "added": "Documento caricato.",
+        "filesAdded": "File aggiunti.",
+        "saved": "Documento salvato.",
+        "fileRemoved": "File rimosso.",
+        "removed": "Documento rimosso."
+      }
     }
   }
 }

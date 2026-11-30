@@ -8,8 +8,10 @@ import type {
   PropertyRegime,
   Sex,
 } from "@repo/validation/clients";
+import type { AttachmentContentType, AttachmentKind } from "@repo/validation/attachments";
 import type { DocumentType, PersonType } from "@repo/validation/documents";
 import { AUTH } from "@/auth-config";
+import type { HistoryCategory } from "./history-categories";
 
 // Cadastro de clientes da api-backend (`/admin/clients`), chamado em nome de quem está
 // logado. Toda regra (validação, máscara de dados sensíveis, vínculo pelo documento) é da
@@ -167,7 +169,67 @@ export type PossibleDuplicate = {
   clientId: string | null;
 };
 
+/**
+ * Um evento do histórico do cliente. `data` depende do `type` (veja o Swagger); os dados
+ * sensíveis já vêm mascarados pela API ("•••", números de CPF/passaporte mascarados).
+ */
+export type HistoryEntry = {
+  id: string;
+  type: string;
+  occurredAt: string;
+  /** Nulo quando foi o sistema (seed). */
+  actor: StaffRef | null;
+  data: Record<string, unknown>;
+};
+
+export type HistoryPage = { items: HistoryEntry[]; total: number; page: number; pageSize: number };
+
+export type HistoryQuery = { page?: number; pageSize?: number; category?: HistoryCategory };
+
+/** Um arquivo de um documento do repositório (aba Documentos). */
+export type AttachmentFile = {
+  id: string;
+  fileName: string;
+  /** O tipo verdadeiro, conferido pela API nos primeiros bytes. */
+  contentType: AttachmentContentType;
+  sizeBytes: number;
+  uploadedAt: string;
+  uploadedBy: StaffRef | null;
+};
+
+/** Documento do repositório: tipo, nome (detalhe) e os arquivos, na ordem de envio. */
+export type Attachment = {
+  id: string;
+  kind: AttachmentKind;
+  name: string | null;
+  createdAt: string;
+  createdBy: StaffRef | null;
+  updatedAt: string;
+  updatedBy: StaffRef | null;
+  files: AttachmentFile[];
+};
+
+/** Arquivo a enviar (o tipo informado pelo navegador; a API confere depois). */
+export type UploadRequest = { fileName: string; contentType: string; sizeBytes: number };
+
+/** URL assinada de envio de um arquivo: PUT só com o corpo, até `expiresAt`. */
+export type UploadTicket = { uploadKey: string; uploadUrl: string; expiresAt: string };
+
+/** Arquivo já enviado ao armazenamento, para registrar no documento. */
+export type UploadedFile = { uploadKey: string; fileName: string };
+
+export type FileDisposition = "inline" | "attachment";
+
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+function queryString(query: Record<string, string | number | undefined>) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
 const api = <T>(path: string, method: Method = "GET", body?: unknown) =>
   callApiAsUser<T>(AUTH, path, { method, body });
 
@@ -175,15 +237,11 @@ const api = <T>(path: string, method: Method = "GET", body?: unknown) =>
 const id = encodeURIComponent;
 
 export const clientsApi = {
-  list: (query: ClientListQuery) => {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== "") params.set(key, String(value));
-    }
-    const qs = params.toString();
-    return api<ClientPage>(`/admin/clients${qs ? `?${qs}` : ""}`);
-  },
+  list: (query: ClientListQuery) => api<ClientPage>(`/admin/clients${queryString(query)}`),
   get: (clientId: string) => api<Client>(`/admin/clients/${id(clientId)}`),
+  /** Exige `admin.clients.history.view` além de ver o cliente. */
+  history: (clientId: string, query: HistoryQuery) =>
+    api<HistoryPage>(`/admin/clients/${id(clientId)}/history${queryString(query)}`),
   create: (body: CreateClientBody) => api<Client>("/admin/clients", "POST", body),
   link: (personId: string) => api<Client>("/admin/clients/link", "POST", { personId }),
   update: (clientId: string, body: UpdateClientBody) =>
@@ -206,4 +264,32 @@ export const clientsApi = {
     api<Client>(`/admin/clients/${id(clientId)}/addresses/${id(addressId)}`, "DELETE"),
   setPrimaryAddress: (clientId: string, addressId: string) =>
     api<Client>(`/admin/clients/${id(clientId)}/addresses/${id(addressId)}/primary`, "PUT"),
+
+  // Repositório de arquivos (aba Documentos): ver = `admin.documents.view`; enviar e editar
+  // = `admin.documents.attach`; remover = `admin.documents.remove`. Sem o armazenamento
+  // configurado, envio e leitura respondem 503 STORAGE_UNAVAILABLE (a lista funciona).
+  attachments: (clientId: string) => api<Attachment[]>(`/admin/clients/${id(clientId)}/attachments`),
+  /** URLs assinadas de envio (10 min), na ordem dos arquivos. */
+  requestUploads: (clientId: string, files: UploadRequest[]) =>
+    api<{ uploads: UploadTicket[] }>(`/admin/clients/${id(clientId)}/attachments/uploads`, "POST", { files }),
+  createAttachment: (clientId: string, body: { kind: AttachmentKind; name?: string; files: UploadedFile[] }) =>
+    api<Attachment>(`/admin/clients/${id(clientId)}/attachments`, "POST", body),
+  addAttachmentFiles: (clientId: string, attachmentId: string, files: UploadedFile[]) =>
+    api<Attachment>(`/admin/clients/${id(clientId)}/attachments/${id(attachmentId)}/files`, "POST", { files }),
+  /** `name: null` limpa o nome (menos em OTHER, que exige). */
+  updateAttachment: (clientId: string, attachmentId: string, body: { kind?: AttachmentKind; name?: string | null }) =>
+    api<Attachment>(`/admin/clients/${id(clientId)}/attachments/${id(attachmentId)}`, "PATCH", body),
+  /** 409 ATTACHMENT_LAST_FILE: o último arquivo só sai removendo o documento. */
+  removeAttachmentFile: (clientId: string, attachmentId: string, fileId: string) =>
+    api<Attachment>(
+      `/admin/clients/${id(clientId)}/attachments/${id(attachmentId)}/files/${id(fileId)}`,
+      "DELETE",
+    ),
+  removeAttachment: (clientId: string, attachmentId: string) =>
+    api<void>(`/admin/clients/${id(clientId)}/attachments/${id(attachmentId)}`, "DELETE"),
+  /** Link de leitura de ~1 min: `inline` abre no navegador, `attachment` baixa. */
+  attachmentFileUrl: (clientId: string, attachmentId: string, fileId: string, disposition: FileDisposition) =>
+    api<{ url: string; expiresAt: string }>(
+      `/admin/clients/${id(clientId)}/attachments/${id(attachmentId)}/files/${id(fileId)}/url${queryString({ disposition })}`,
+    ),
 };

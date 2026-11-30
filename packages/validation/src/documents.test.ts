@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { countryOptions, COUNTRY_CODES, isCountryCode } from "./countries";
 import {
   availableDocumentTypes,
+  DOCUMENT_CATALOG,
   formatCnpj,
   formatCpf,
   normalizeCnpj,
+  normalizeCodiceFiscale,
   normalizeCpf,
+  normalizePartitaIva,
   normalizePassportNumber,
   normalizePostalCode,
 } from "./documents";
@@ -79,14 +82,54 @@ describe("código postal", () => {
   });
 });
 
+describe("codice fiscale (Itália, equivalente ao CPF)", () => {
+  it("valida o caractere de controle; aceita minúsculas, espaços e a omocodia", () => {
+    expect(normalizeCodiceFiscale("RSSMRA85T10A562S")).toBe("RSSMRA85T10A562S");
+    expect(normalizeCodiceFiscale(" rssmra 85t10 a562s ")).toBe("RSSMRA85T10A562S");
+    expect(normalizeCodiceFiscale("CSTMRN84C58Z602L")).toBe("CSTMRN84C58Z602L");
+    expect(normalizeCodiceFiscale("RSSMRA85T10A56NH")).toBe("RSSMRA85T10A56NH");
+  });
+
+  it("recusa controle errado, formato errado e dia impossível", () => {
+    expect(normalizeCodiceFiscale("RSSMRA85T10A562T")).toBeNull();
+    expect(normalizeCodiceFiscale("RSSMRA85T10A562")).toBeNull();
+    expect(normalizeCodiceFiscale("RSSMRA85Z10A562S")).toBeNull();
+    expect(normalizeCodiceFiscale("RSSMRA85T35A562S")).toBeNull();
+  });
+});
+
+describe("partita IVA (Itália, equivalente ao CNPJ)", () => {
+  it("valida o dígito de controle; aceita o prefixo IT", () => {
+    expect(normalizePartitaIva("00743110157")).toBe("00743110157");
+    expect(normalizePartitaIva("IT 12345670017")).toBe("12345670017");
+  });
+
+  it("recusa dígito errado, tamanho errado e só zeros", () => {
+    expect(normalizePartitaIva("00743110158")).toBeNull();
+    expect(normalizePartitaIva("0074311015")).toBeNull();
+    expect(normalizePartitaIva("00000000000")).toBeNull();
+  });
+});
+
 describe("catálogo", () => {
   it("oferece só os tipos do tipo de pessoa, sem repetir os únicos nem os sensíveis sem permissão", () => {
-    expect(availableDocumentTypes("NATURAL_PERSON", [], true)).toEqual(["CPF", "PASSPORT"]);
-    expect(availableDocumentTypes("NATURAL_PERSON", ["CPF"], true)).toEqual(["PASSPORT"]);
-    expect(availableDocumentTypes("NATURAL_PERSON", ["PASSPORT"], true)).toEqual(["CPF", "PASSPORT"]);
+    expect(availableDocumentTypes("NATURAL_PERSON", [], true)).toEqual(["CPF", "CODICE_FISCALE", "PASSPORT"]);
+    expect(availableDocumentTypes("NATURAL_PERSON", ["CPF"], true)).toEqual(["CODICE_FISCALE", "PASSPORT"]);
+    expect(availableDocumentTypes("NATURAL_PERSON", ["PASSPORT"], true)).toEqual([
+      "CPF",
+      "CODICE_FISCALE",
+      "PASSPORT",
+    ]);
     expect(availableDocumentTypes("NATURAL_PERSON", [], false)).toEqual([]);
-    expect(availableDocumentTypes("LEGAL_ENTITY", [], false)).toEqual(["CNPJ"]);
-    expect(availableDocumentTypes("LEGAL_ENTITY", ["CNPJ"], true)).toEqual([]);
+    expect(availableDocumentTypes("LEGAL_ENTITY", [], false)).toEqual(["CNPJ", "PARTITA_IVA"]);
+    expect(availableDocumentTypes("LEGAL_ENTITY", ["CNPJ", "PARTITA_IVA"], true)).toEqual([]);
+  });
+
+  it("liga os equivalentes do Brasil e da Itália", () => {
+    expect(DOCUMENT_CATALOG.CPF.equivalent).toBe("CODICE_FISCALE");
+    expect(DOCUMENT_CATALOG.CODICE_FISCALE.equivalent).toBe("CPF");
+    expect(DOCUMENT_CATALOG.CNPJ.equivalent).toBe("PARTITA_IVA");
+    expect(DOCUMENT_CATALOG.PARTITA_IVA.equivalent).toBe("CNPJ");
   });
 });
 

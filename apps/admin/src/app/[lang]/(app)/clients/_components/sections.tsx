@@ -287,7 +287,7 @@ export function DocumentFields({
           </div>
         </div>
       ) : rule ? (
-        <p className="text-xs text-ink-faint">{t.hints.brazilianDocument}</p>
+        <p className="text-xs text-ink-faint">{t.documentHints[type!]}</p>
       ) : null}
     </div>
   );

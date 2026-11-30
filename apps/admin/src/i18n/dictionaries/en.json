@@ -348,12 +348,18 @@
     "PERSON_DOCUMENT_MATCH": "One of the documents already belongs to a registered person.",
     "CLIENT_POSSIBLE_DUPLICATE": "A person with the same name already exists.",
     "CLIENT_ALREADY_EXISTS": "This person is already a client.",
+    "ATTACHMENT_NOT_FOUND": "Document not found: it may have been removed.",
+    "ATTACHMENT_FILE_NOT_FOUND": "File not found: it may have been removed.",
+    "ATTACHMENT_FILE_INVALID": "File rejected: {fileName}.",
+    "ATTACHMENT_LAST_FILE": "This is the document’s only file: remove the whole document.",
+    "STORAGE_UNAVAILABLE": "File storage is unavailable. Try again later or contact support.",
     "UNKNOWN": "The operation couldn't be completed."
   },
   "permissions": {
     "admin.clients.view": "View client portfolio and records",
     "admin.clients.edit": "Create and edit clients",
     "admin.clients.sensitive.view": "View and change clients' sensitive data (CPF, passport, marital status and property regime)",
+    "admin.clients.history.view": "View the clients' change history (who changed what and when)",
     "admin.clients.family.view": "View family and relationship network",
     "admin.clients.family.edit": "Edit family and relationship network",
     "admin.properties.view": "View properties and transactions",
@@ -453,7 +459,7 @@
       "civil": "Marital status",
       "parents": "Parents",
       "contact": "Contact",
-      "documents": "Documents",
+      "documents": "Identity documents",
       "addresses": "Addresses",
       "notes": "Notes"
     },
@@ -514,7 +520,6 @@
       "noNationalities": "No nationality entered.",
       "firstIsPrimary": "The first one in the list is the primary one.",
       "documentTypeFixed": "The type does not change: to change it, remove it and add another one.",
-      "brazilianDocument": "CPF and CNPJ are always Brazilian.",
       "sensitiveDocuments": "CPF and passport are sensitive data: adding them requires permission."
     },
     "sexes": {
@@ -546,6 +551,8 @@
     "documentTypes": {
       "CPF": "CPF",
       "CNPJ": "CNPJ",
+      "CODICE_FISCALE": "Codice fiscale",
+      "PARTITA_IVA": "Partita IVA",
       "PASSPORT": "Passport"
     },
     "addressTypes": {
@@ -676,7 +683,185 @@
       "arrayMaxSize": "Too many items.",
       "documentTaken": "This document is already registered to another person.",
       "documentTakenBy": "This document belongs to {name}.",
-      "invalid": "Invalid value."
+      "invalid": "Invalid value.",
+      "isCodiceFiscale": "Invalid codice fiscale (16 characters, including the check character).",
+      "isPartitaIva": "Invalid partita IVA (11 digits)."
+    },
+    "tabs": {
+      "label": "Client sheet sections",
+      "data": "Details",
+      "documents": "Documents",
+      "history": "History",
+      "properties": "Properties",
+      "services": "Services",
+      "fiscal": "Tax",
+      "journey": "Journey",
+      "soon": "Coming soon"
+    },
+    "upcoming": {
+      "kicker": "In development",
+      "note": "This tab is still in development: the information will appear here once the module is ready.",
+      "properties": "The client's properties in Brazil and Italy: property details, cadastre, purchase and market values, costs and rents.",
+      "services": "Services hired by the client (advisory, management, relocation), with amounts, payments and status.",
+      "fiscal": "The client's tax obligations in Italy and Brazil (IMU, returns, F24), together with the commercialista.",
+      "journey": "Relocation journey: the steps from contract to residence (codice fiscale, visa or citizenship, documents, housing, arrival)."
+    },
+    "history": {
+      "intro": "Who changed what and when, newest first.",
+      "filter": "Event type",
+      "categories": {
+        "all": "All",
+        "profile": "Registration and details",
+        "documents": "Identity documents",
+        "addresses": "Addresses",
+        "attachments": "Documents (files)"
+      },
+      "empty": "No events recorded yet.",
+      "emptyFiltered": "No events of this type.",
+      "unknownActor": "Removed user",
+      "showing": "Showing {from}–{to} of {total} events",
+      "page": "Page {page} of {pages}",
+      "previous": "Previous page",
+      "next": "Next page",
+      "yes": "Yes",
+      "no": "No",
+      "emptyValue": "—",
+      "previousValue": "Before: {value}",
+      "newPrimary": "New primary: {value}",
+      "events": {
+        "PersonCreated": "Record created",
+        "PersonUpdated": "Details changed",
+        "PersonDocumentAdded": "Document added: {document}",
+        "PersonDocumentUpdated": "Document changed: {document}",
+        "PersonDocumentRemoved": "Document removed: {document}",
+        "PersonPrimaryDocumentChanged": "Primary document changed: {document}",
+        "AddressAdded": "Address added: {address}",
+        "AddressUpdated": "Address changed: {address}",
+        "AddressRemoved": "Address removed: {address}",
+        "PrimaryAddressChanged": "Primary address changed: {address}",
+        "PersonRoleAssigned": "Became a client",
+        "PersonRoleAssignedLinked": "Linked as a client (the record already existed)",
+        "AttachmentAdded": "Document uploaded: {document} — {files}",
+        "AttachmentUpdated": "Document changed: {document}",
+        "AttachmentFilesAdded": "Files added: {document} — {files}",
+        "AttachmentFileRemoved": "File removed: {file} from {document}",
+        "AttachmentRemoved": "Document removed: {document} — {files}",
+        "unknown": "Event recorded: {type}"
+      }
+    },
+    "documentHints": {
+      "CPF": "Brazil. The Italian equivalent is the codice fiscale.",
+      "CNPJ": "Brazil. The Italian equivalent is the partita IVA.",
+      "CODICE_FISCALE": "Italy. The Italian equivalent of the Brazilian CPF.",
+      "PARTITA_IVA": "Italy. The Italian equivalent of the Brazilian CNPJ.",
+      "PASSPORT": "There may be more than one (e.g. dual citizenship)."
+    },
+    "attachments": {
+      "intro": "The client’s personal file repository: each document with one or more files (PDF, JPG or PNG, up to 10 MB each).",
+      "filter": "Group",
+      "all": "All",
+      "groups": {
+        "identity": "Identity and citizenship",
+        "residence": "Residence",
+        "incomeAndBank": "Income and banking",
+        "propertyAndContracts": "Property and contracts",
+        "tax": "Tax",
+        "education": "Education",
+        "other": "Other"
+      },
+      "kinds": {
+        "PASSPORT": "Passport",
+        "CODICE_FISCALE": "Codice fiscale",
+        "ID_CARD": "Identity card (RG / carta d’identità)",
+        "ITALIAN_BIRTH_CERTIFICATE": "Italian birth certificate",
+        "BRAZILIAN_BIRTH_CERTIFICATE": "Brazilian birth certificate",
+        "MARRIAGE_CERTIFICATE": "Marriage certificate",
+        "PROOF_OF_RESIDENCE": "Proof of residence",
+        "PROOF_OF_INCOME": "Proof of income",
+        "POWER_OF_ATTORNEY": "Power of attorney",
+        "BANK_DOCUMENT": "Bank document",
+        "DEED": "Deed",
+        "CONTRACT": "Contract",
+        "TAX_DOCUMENT": "Tax document",
+        "SCHOOL_RECORD": "School record / diploma",
+        "OTHER": "Other"
+      },
+      "fields": {
+        "kind": "Document type",
+        "name": "Name or detail",
+        "files": "Files"
+      },
+      "placeholders": {
+        "name": "E.g.: front and back, 2024",
+        "nameOther": "E.g.: letter from the consulate"
+      },
+      "hints": {
+        "name": "Optional: what sets this document apart from others of the same type.",
+        "nameOther": "Required for the Other type: say which document it is.",
+        "files": "PDF, JPG or PNG, up to 10 MB each; up to 10 files per upload.",
+        "addFiles": "The files are added at the end of the document, after the existing ones."
+      },
+      "dropTitle": "Drag the files here",
+      "dropAction": "or click to choose them",
+      "empty": "No documents uploaded yet.",
+      "emptyHint": "Upload passports, certificates, proofs and other client files.",
+      "emptyFiltered": "No documents in this group.",
+      "fileCount": {
+        "one": "{count} file",
+        "other": "{count} files"
+      },
+      "uploadedBy": "Uploaded by {name} on {date}",
+      "fileTypes": {
+        "pdf": "PDF",
+        "image": "Image"
+      },
+      "actions": {
+        "upload": "Upload document",
+        "addFiles": "Add files",
+        "edit": "Edit",
+        "view": "View",
+        "download": "Download",
+        "removeFile": "Remove file",
+        "removeDocument": "Remove document",
+        "send": "Upload",
+        "sending": "Uploading…",
+        "saving": "Saving…",
+        "removeFromList": "Remove from list",
+        "previous": "Previous image",
+        "next": "Next image",
+        "opening": "Opening…"
+      },
+      "dialogs": {
+        "upload": "Upload document",
+        "addFiles": "Add files",
+        "edit": "Edit document",
+        "removeFile": "Remove file",
+        "removeFileBody": "Remove the file {file} from {document}? It is deleted from storage.",
+        "removeDocument": "Remove document",
+        "removeDocumentBody": "Remove {document} with {files}? The files are deleted from storage.",
+        "lastFileBody": "{file} is the only file in {document}: to remove it, remove the whole document. The file is deleted from storage.",
+        "viewer": "Image {n} of {total}"
+      },
+      "problems": {
+        "unsupportedType": "Format not accepted: upload PDF, JPG or PNG.",
+        "unsupportedContent": "The content is not a valid PDF, JPG or PNG.",
+        "tooLarge": "Larger than 10 MB.",
+        "empty": "Empty file.",
+        "missing": "The file did not reach storage: try again.",
+        "uploadFailed": "Upload failed: check the connection and try again.",
+        "noFiles": "Choose at least one file.",
+        "tooMany": "Up to {max} files per upload: remove {extra} from the list.",
+        "attachmentFull": "The document already has {count} files and the limit is {max}: remove {extra} from the list.",
+        "fixFiles": "Remove the files with problems from the list to upload."
+      },
+      "progress": "{done} of {total} files uploaded…",
+      "flash": {
+        "added": "Document uploaded.",
+        "filesAdded": "Files added.",
+        "saved": "Document saved.",
+        "fileRemoved": "File removed.",
+        "removed": "Document removed."
+      }
     }
   }
 }

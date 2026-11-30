@@ -348,12 +348,18 @@
     "PERSON_DOCUMENT_MATCH": "Uno de los documentos ya pertenece a una persona registrada.",
     "CLIENT_POSSIBLE_DUPLICATE": "Ya existe una persona con el mismo nombre.",
     "CLIENT_ALREADY_EXISTS": "Esta persona ya es cliente.",
+    "ATTACHMENT_NOT_FOUND": "Documento no encontrado: puede haber sido eliminado.",
+    "ATTACHMENT_FILE_NOT_FOUND": "Archivo no encontrado: puede haber sido eliminado.",
+    "ATTACHMENT_FILE_INVALID": "Archivo rechazado: {fileName}.",
+    "ATTACHMENT_LAST_FILE": "Es el único archivo del documento: elimina el documento entero.",
+    "STORAGE_UNAVAILABLE": "El almacenamiento de archivos no está disponible. Inténtalo más tarde o avisa al soporte.",
     "UNKNOWN": "No se pudo completar la operación."
   },
   "permissions": {
     "admin.clients.view": "Ver cartera y ficha de los clientes",
     "admin.clients.edit": "Registrar y editar clientes",
     "admin.clients.sensitive.view": "Ver y modificar los datos sensibles de los clientes (CPF, pasaporte, estado civil y régimen de bienes)",
+    "admin.clients.history.view": "Ver el historial de cambios de los clientes (quién cambió qué y cuándo)",
     "admin.clients.family.view": "Ver familia y red de relaciones",
     "admin.clients.family.edit": "Editar familia y red de relaciones",
     "admin.properties.view": "Ver inmuebles y movimientos",
@@ -453,7 +459,7 @@
       "civil": "Estado civil",
       "parents": "Filiación",
       "contact": "Contacto",
-      "documents": "Documentos",
+      "documents": "Documentos de identidad",
       "addresses": "Direcciones",
       "notes": "Observaciones"
     },
@@ -514,7 +520,6 @@
       "noNationalities": "Ninguna nacionalidad indicada.",
       "firstIsPrimary": "El primero de la lista es el principal.",
       "documentTypeFixed": "El tipo no cambia: para cambiarlo, elimina y registra otro.",
-      "brazilianDocument": "CPF y CNPJ son siempre de Brasil.",
       "sensitiveDocuments": "CPF y pasaporte son datos sensibles: registrarlos requiere permiso."
     },
     "sexes": {
@@ -546,6 +551,8 @@
     "documentTypes": {
       "CPF": "CPF",
       "CNPJ": "CNPJ",
+      "CODICE_FISCALE": "Codice fiscale",
+      "PARTITA_IVA": "Partita IVA",
       "PASSPORT": "Pasaporte"
     },
     "addressTypes": {
@@ -676,7 +683,185 @@
       "arrayMaxSize": "Demasiados elementos.",
       "documentTaken": "Este documento ya está registrado en otra persona.",
       "documentTakenBy": "Este documento pertenece a {name}.",
-      "invalid": "Valor no válido."
+      "invalid": "Valor no válido.",
+      "isCodiceFiscale": "Codice fiscale no válido (16 caracteres, con el carácter de control).",
+      "isPartitaIva": "Partita IVA no válida (11 dígitos)."
+    },
+    "tabs": {
+      "label": "Secciones de la ficha",
+      "data": "Datos",
+      "documents": "Documentos",
+      "history": "Historial",
+      "properties": "Inmuebles",
+      "services": "Servicios",
+      "fiscal": "Fiscal",
+      "journey": "Recorrido",
+      "soon": "Próximamente"
+    },
+    "upcoming": {
+      "kicker": "En desarrollo",
+      "note": "Esta pestaña aún está en desarrollo: la información aparecerá aquí cuando el módulo esté listo.",
+      "properties": "Inmuebles del cliente en Brasil y en Italia: datos del inmueble, catastro, valores de compra y de mercado, costos y alquileres.",
+      "services": "Servicios contratados por el cliente (consultoría, gestión, relocation), con importes, pagos y estado.",
+      "fiscal": "Obligaciones fiscales del cliente en Italia y en Brasil (IMU, declaraciones, F24), junto con el commercialista.",
+      "journey": "Recorrido de relocation: las etapas del contrato a la residencia (codice fiscale, visado o ciudadanía, documentos, vivienda, llegada)."
+    },
+    "history": {
+      "intro": "Quién cambió qué y cuándo, del más reciente al más antiguo.",
+      "filter": "Tipo de evento",
+      "categories": {
+        "all": "Todos",
+        "profile": "Registro y datos",
+        "documents": "Documentos de identidad",
+        "addresses": "Direcciones",
+        "attachments": "Documentos (archivos)"
+      },
+      "empty": "Aún no hay eventos registrados.",
+      "emptyFiltered": "No hay eventos de este tipo.",
+      "unknownActor": "Usuario eliminado",
+      "showing": "Mostrando {from}–{to} de {total} eventos",
+      "page": "Página {page} de {pages}",
+      "previous": "Página anterior",
+      "next": "Página siguiente",
+      "yes": "Sí",
+      "no": "No",
+      "emptyValue": "—",
+      "previousValue": "Antes: {value}",
+      "newPrimary": "Nuevo principal: {value}",
+      "events": {
+        "PersonCreated": "Registro creado",
+        "PersonUpdated": "Datos modificados",
+        "PersonDocumentAdded": "Documento añadido: {document}",
+        "PersonDocumentUpdated": "Documento modificado: {document}",
+        "PersonDocumentRemoved": "Documento eliminado: {document}",
+        "PersonPrimaryDocumentChanged": "Documento principal cambiado: {document}",
+        "AddressAdded": "Dirección añadida: {address}",
+        "AddressUpdated": "Dirección modificada: {address}",
+        "AddressRemoved": "Dirección eliminada: {address}",
+        "PrimaryAddressChanged": "Dirección principal cambiada: {address}",
+        "PersonRoleAssigned": "Pasó a ser cliente",
+        "PersonRoleAssignedLinked": "Vinculado como cliente (el registro ya existía)",
+        "AttachmentAdded": "Documento subido: {document} — {files}",
+        "AttachmentUpdated": "Documento modificado: {document}",
+        "AttachmentFilesAdded": "Archivos añadidos: {document} — {files}",
+        "AttachmentFileRemoved": "Archivo eliminado: {file} de {document}",
+        "AttachmentRemoved": "Documento eliminado: {document} — {files}",
+        "unknown": "Evento registrado: {type}"
+      }
+    },
+    "documentHints": {
+      "CPF": "Brasil. En Italia, el equivalente es el codice fiscale.",
+      "CNPJ": "Brasil. En Italia, el equivalente es la partita IVA.",
+      "CODICE_FISCALE": "Italia. Es el equivalente italiano del CPF.",
+      "PARTITA_IVA": "Italia. Es el equivalente italiano del CNPJ.",
+      "PASSPORT": "Puede haber más de uno (p. ej., doble ciudadanía)."
+    },
+    "attachments": {
+      "intro": "Repositorio de archivos personales del cliente: cada documento con uno o más archivos (PDF, JPG o PNG, hasta 10 MB cada uno).",
+      "filter": "Grupo",
+      "all": "Todos",
+      "groups": {
+        "identity": "Identidad y ciudadanía",
+        "residence": "Residencia",
+        "incomeAndBank": "Ingresos y banco",
+        "propertyAndContracts": "Inmuebles y contratos",
+        "tax": "Fiscal",
+        "education": "Formación",
+        "other": "Otros"
+      },
+      "kinds": {
+        "PASSPORT": "Pasaporte",
+        "CODICE_FISCALE": "Codice fiscale",
+        "ID_CARD": "Documento de identidad (RG / carta d’identità)",
+        "ITALIAN_BIRTH_CERTIFICATE": "Partida de nacimiento italiana",
+        "BRAZILIAN_BIRTH_CERTIFICATE": "Partida de nacimiento brasileña",
+        "MARRIAGE_CERTIFICATE": "Certificado de matrimonio",
+        "PROOF_OF_RESIDENCE": "Comprobante de domicilio",
+        "PROOF_OF_INCOME": "Comprobante de ingresos",
+        "POWER_OF_ATTORNEY": "Poder notarial",
+        "BANK_DOCUMENT": "Documento bancario",
+        "DEED": "Escritura",
+        "CONTRACT": "Contrato",
+        "TAX_DOCUMENT": "Documento fiscal",
+        "SCHOOL_RECORD": "Certificado de estudios / título",
+        "OTHER": "Otro"
+      },
+      "fields": {
+        "kind": "Tipo de documento",
+        "name": "Nombre o detalle",
+        "files": "Archivos"
+      },
+      "placeholders": {
+        "name": "Ej.: anverso y reverso, año 2024",
+        "nameOther": "Ej.: carta del consulado"
+      },
+      "hints": {
+        "name": "Opcional: lo que distingue este documento de otros del mismo tipo.",
+        "nameOther": "Obligatorio en el tipo Otro: indica qué documento es.",
+        "files": "PDF, JPG o PNG, hasta 10 MB cada uno; hasta 10 archivos por envío.",
+        "addFiles": "Los archivos se añaden al final del documento, después de los que ya existen."
+      },
+      "dropTitle": "Arrastra los archivos aquí",
+      "dropAction": "o haz clic para elegirlos",
+      "empty": "Todavía no se ha subido ningún documento.",
+      "emptyHint": "Sube pasaportes, partidas, comprobantes y otros archivos del cliente.",
+      "emptyFiltered": "Ningún documento en este grupo.",
+      "fileCount": {
+        "one": "{count} archivo",
+        "other": "{count} archivos"
+      },
+      "uploadedBy": "Subido por {name} el {date}",
+      "fileTypes": {
+        "pdf": "PDF",
+        "image": "Imagen"
+      },
+      "actions": {
+        "upload": "Subir documento",
+        "addFiles": "Añadir archivos",
+        "edit": "Editar",
+        "view": "Ver",
+        "download": "Descargar",
+        "removeFile": "Eliminar archivo",
+        "removeDocument": "Eliminar documento",
+        "send": "Subir",
+        "sending": "Subiendo…",
+        "saving": "Registrando…",
+        "removeFromList": "Quitar de la lista",
+        "previous": "Imagen anterior",
+        "next": "Imagen siguiente",
+        "opening": "Abriendo…"
+      },
+      "dialogs": {
+        "upload": "Subir documento",
+        "addFiles": "Añadir archivos",
+        "edit": "Editar documento",
+        "removeFile": "Eliminar archivo",
+        "removeFileBody": "¿Eliminar el archivo {file} de {document}? Se borra del almacenamiento.",
+        "removeDocument": "Eliminar documento",
+        "removeDocumentBody": "¿Eliminar {document} con {files}? Los archivos se borran del almacenamiento.",
+        "lastFileBody": "{file} es el único archivo de {document}: para quitarlo, elimina el documento entero. El archivo se borra del almacenamiento.",
+        "viewer": "Imagen {n} de {total}"
+      },
+      "problems": {
+        "unsupportedType": "Formato no aceptado: sube PDF, JPG o PNG.",
+        "unsupportedContent": "El contenido no es un PDF, JPG o PNG válido.",
+        "tooLarge": "Supera los 10 MB.",
+        "empty": "Archivo vacío.",
+        "missing": "El archivo no llegó al almacenamiento: inténtalo de nuevo.",
+        "uploadFailed": "Falló el envío: revisa la conexión e inténtalo de nuevo.",
+        "noFiles": "Elige al menos un archivo.",
+        "tooMany": "Hasta {max} archivos por envío: quita {extra} de la lista.",
+        "attachmentFull": "El documento ya tiene {count} archivos y el límite es {max}: quita {extra} de la lista.",
+        "fixFiles": "Quita de la lista los archivos con problemas para subir."
+      },
+      "progress": "{done} de {total} archivos subidos…",
+      "flash": {
+        "added": "Documento subido.",
+        "filesAdded": "Archivos añadidos.",
+        "saved": "Documento guardado.",
+        "fileRemoved": "Archivo eliminado.",
+        "removed": "Documento eliminado."
+      }
     }
   }
 }

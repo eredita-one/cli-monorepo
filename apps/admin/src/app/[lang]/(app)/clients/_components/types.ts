@@ -24,6 +24,12 @@ export type ClientFormState = {
 export type ClientAction = (state: ClientFormState, formData: FormData) => Promise<ClientFormState>;
 
 /**
+ * Resultado das Server Actions chamadas direto do navegador, sem formulário (envio de
+ * arquivos, links de leitura): o dado ou o erro da API (código traduzido na tela).
+ */
+export type CallResult<T> = { ok: true; data: T } | { ok: false; error: { code: string; details?: unknown } };
+
+/**
  * Metadado de campo do Conform sem o tipo do schema: os grupos de campos servem tanto ao
  * formulário de cadastro (todas as seções) quanto à edição de uma seção da ficha.
  */

@@ -7,7 +7,8 @@
     "./documents": "./src/documents.ts",
     "./countries": "./src/countries.ts",
     "./phones": "./src/phones.ts",
-    "./clients": "./src/clients.ts"
+    "./clients": "./src/clients.ts",
+    "./attachments": "./src/attachments.ts"
   },
   "scripts": {
     "lint": "eslint",

@@ -129,8 +129,9 @@ passa a sua configuração:
   alfanumérico de 2026), passaporte e código postal por país, com a **mesma regra e os
   mesmos casos de teste** da api-backend; o catálogo de documentos espelhado; a lista de
   países ISO 3166-1 que a API aceita (`countryOptions(locale)`, nomes por
-  `Intl.DisplayNames`, Brasil, Itália e Portugal no topo); e os schemas Zod do cadastro de
-  clientes. As mensagens de erro são **códigos** com os mesmos nomes de regra da API
+  `Intl.DisplayNames`, Brasil, Itália e Portugal no topo); os schemas Zod do cadastro de
+  clientes; e as regras do repositório de arquivos (`attachments`: tipos e grupos, só PDF,
+  JPG e PNG até 10 MB, até 10 arquivos por envio e 30 por documento). As mensagens de erro são **códigos** com os mesmos nomes de regra da API
   (`required`, `isCpf`, `postalCode`…): a tela traduz o código, venha do navegador ou da API.
 - **Formulários com Conform** (`@conform-to/react` + `@conform-to/zod/v4`): o mesmo schema
   valida no navegador e na Server Action. No `onSubmit`, o envio é despachado à mão com
@@ -141,7 +142,7 @@ passa a sua configuração:
   `MaskedInput` (react-imask: CPF, CNPJ alfanumérico, CEP, CAP), `PhoneField`
   (react-phone-number-input: DDI com bandeira, valor E.164 num campo oculto; bandeiras do
   próprio pacote), `CountrySelect` (Base UI Combobox com busca) e `SelectField` (Base UI
-  Select). Modais: `ModalDialog` (`@repo/ui/dialog`, `<dialog>` nativo); os popups dos
+  Select; com `groups`, opções agrupadas sob um título). Modais: `ModalDialog` (`@repo/ui/dialog`, `<dialog>` nativo); os popups dos
   campos dentro dele se abrem no próprio diálogo (senão ficariam atrás).
 
 ## Cadastro de clientes (admin)
@@ -154,11 +155,30 @@ passa a sua configuração:
   com todas as seções (documentos, endereços e nacionalidades em listas). Avisos: documento
   de pessoa já cadastrada (vincular ou trocar o documento) e possível cadastro repetido pelo
   nome (cadastrar mesmo assim).
-- **Ficha** (`/clients/[id]`): cartões por seção, cada um com o seu "Editar" (salva só
-  aquela parte); documentos e endereços com adicionar, editar, remover e tornar principal.
+- **Ficha** (`/clients/[id]`), com abas. O cabeçalho (nome, documento principal, contatos)
+  e a barra de abas ficam no `layout.tsx`; a ficha é buscada uma vez por requisição
+  (`client-data.ts`, `cache()` do React). Cada aba é uma rota:
+  - **Dados** (`/clients/[id]`): cartões por seção, cada um com o seu "Editar" (salva só
+    aquela parte), inclusive os documentos de identificação (CPF, codice fiscale,
+    passaporte…) e os endereços (adicionar, editar, remover, tornar principal);
+  - **Documentos** (`/documents`): o repositório de arquivos pessoais. Cada documento tem
+    tipo (lista agrupada), nome e um ou mais arquivos (ex.: as páginas de um histórico
+    escolar). Ver (imagem no painel, com anterior/próxima; PDF numa nova aba), baixar,
+    enviar, acrescentar arquivos, editar tipo e nome e remover. **O arquivo não passa pelo
+    servidor do painel** (limite de corpo da Vercel): a Server Action pede as URLs
+    assinadas, o navegador faz o PUT direto ao armazenamento (XHR, com progresso, sem
+    `Content-Type`) e outra Server Action registra; os links de leitura (~1 min) são pedidos
+    no clique. O armazenamento precisa liberar o CORS do painel para o PUT;
+  - **Histórico** (`/history`): a auditoria do cliente (quem mudou o quê e quando), com
+    filtro por tipo de evento e paginação no endereço;
+  - **Imóveis, Serviços, Fiscal, Jornada**: cartão "em desenvolvimento" (rota `[tab]`).
+    Quando o módulo vier, crie a pasta da aba e tire o `upcoming` em `[id]/tabs.ts`.
 - **Permissões:** ver `admin.clients.view`; gravar + `admin.clients.edit`; sem
   `admin.clients.sensitive.view`, CPF, passaporte, estado civil e regime aparecem como
-  "Restrito" e não podem ser alterados (a API mascara e recusa).
+  "Restrito" e não podem ser alterados (a API mascara e recusa). A aba Histórico exige
+  `admin.clients.history.view` e a aba Documentos, `admin.documents.view` (sem elas, a aba
+  nem aparece); enviar e editar documentos, `admin.documents.attach`; remover,
+  `admin.documents.remove`.
 
 ## Componentes compartilhados e Tailwind
 

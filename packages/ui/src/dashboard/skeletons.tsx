@@ -43,18 +43,34 @@ export function TableSkeleton({
   );
 }
 
-/** Ficha: cabeçalho e cartões em duas colunas. */
-export function SheetSkeleton({ label, cards = 6 }: { label: string; cards?: number }) {
+/**
+ * Ficha: cabeçalho e cartões em duas colunas. `header={false}` quando o cabeçalho já está
+ * na tela (ex.: abas da ficha, em que ele fica no layout); `columns={1}` para um cartão
+ * na largura toda.
+ */
+export function SheetSkeleton({
+  label,
+  cards = 6,
+  header = true,
+  columns = 2,
+}: {
+  label: string;
+  cards?: number;
+  header?: boolean;
+  columns?: 1 | 2;
+}) {
   return (
     <div role="status" aria-label={label} className="animate-pulse space-y-5">
-      <div className="flex items-center gap-4">
-        <span className="size-14 rounded-xl bg-line" />
-        <span className="flex flex-1 flex-col gap-2">
-          <span className={`${bar} h-6 w-1/3`} />
-          <span className={`${bar} h-3.5 w-1/4`} />
-        </span>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      {header ? (
+        <div className="flex items-center gap-4">
+          <span className="size-14 rounded-xl bg-line" />
+          <span className="flex flex-1 flex-col gap-2">
+            <span className={`${bar} h-6 w-1/3`} />
+            <span className={`${bar} h-3.5 w-1/4`} />
+          </span>
+        </div>
+      ) : null}
+      <div className={`grid gap-4 ${columns === 2 ? "lg:grid-cols-2" : ""}`}>
         {Array.from({ length: cards }, (_, card) => (
           <div key={card} className="space-y-3 rounded-xl border border-line bg-white p-5">
             <span className={`${bar} block h-4 w-1/3`} />

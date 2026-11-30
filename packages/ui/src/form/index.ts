@@ -11,5 +11,5 @@ export {
 export { MaskedInput, type MaskKind } from "./masked-input";
 export { PhoneField } from "./phone-input";
 export { CountrySelect } from "./country-select";
-export { SelectField, type SelectOption } from "./select";
+export { SelectField, type SelectGroup, type SelectOption } from "./select";
 export { PortalContainerContext } from "./portal-container";

@@ -8,7 +8,11 @@ import type { ActionState } from "./action-state";
 
 /** Idioma vindo do formulário (`next/root-params` não funciona em Server Actions). */
 export function localeOf(formData: FormData): Locale {
-  const value = formData.get("lang");
+  return localeFrom(formData.get("lang"));
+}
+
+/** Idioma vindo do navegador numa Server Action chamada sem formulário. */
+export function localeFrom(value: unknown): Locale {
   return typeof value === "string" && hasLocale(value) ? value : defaultLocale;
 }
 
