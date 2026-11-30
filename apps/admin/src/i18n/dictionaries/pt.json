@@ -689,7 +689,7 @@
       "label": "Seções da ficha",
       "data": "Dados",
       "documents": "Documentos",
-      "history": "Histórico",
+      "audit": "Auditoria",
       "properties": "Imóveis",
       "services": "Serviços",
       "fiscal": "Fiscal",
@@ -704,8 +704,9 @@
       "fiscal": "Obrigações fiscais do cliente (IMU, declarações, F24), em conjunto com o commercialista.",
       "journey": "Jornada de relocation: as etapas do contrato à residência (codice fiscale, visto ou cidadania, documentos, moradia, chegada)."
     },
-    "history": {
-      "intro": "Quem mudou o quê e quando, do mais recente para o mais antigo.",
+    "audit": {
+      "search": "Buscar na auditoria",
+      "searchPlaceholder": "Buscar por valor, arquivo ou autor",
       "filter": "Tipo de evento",
       "categories": {
         "all": "Todos",
@@ -715,7 +716,7 @@
         "attachments": "Documentos (arquivos)"
       },
       "empty": "Nenhum evento registrado ainda.",
-      "emptyFiltered": "Nenhum evento deste tipo.",
+      "emptyFiltered": "Nenhum evento encontrado com esses filtros.",
       "unknownActor": "Usuário removido",
       "by": "Por",
       "columns": {
@@ -754,7 +755,6 @@
       }
     },
     "attachments": {
-      "intro": "Repositório de arquivos pessoais do cliente: cada documento com um ou mais arquivos (PDF, JPG ou PNG, até 10 MB cada).",
       "filter": "Grupo",
       "all": "Todos",
       "columns": {

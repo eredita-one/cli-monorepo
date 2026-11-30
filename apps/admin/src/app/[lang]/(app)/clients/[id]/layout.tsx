@@ -4,14 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/auth";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
-import { canViewClientDocuments, canViewClientHistory } from "@/lib/access";
+import { canViewClientDocuments, canViewClientAudit } from "@/lib/access";
 import { loadClient } from "./client-data";
 import { ClientHeader } from "./client-header";
 import { ClientTabs, ClientTabsFallback } from "./client-tabs";
 
 /**
  * Ficha do cliente com abas (a visão 360°): o cabeçalho e a barra de abas ficam aqui; cada
- * aba é uma página (`page.tsx` = Dados, `documents/` = repositório de arquivos, `history/`,
+ * aba é uma página (`page.tsx` = Dados, `documents/` = repositório de arquivos, `audit/` (auditoria),
  * e `[tab]` para as que ainda estão em desenvolvimento). A ficha é buscada uma vez por
  * requisição (`loadClient`).
  */
@@ -42,7 +42,7 @@ async function ClientFrame({ locale, params }: { locale: Locale; params: Promise
     // Abas com permissão própria só aparecem para quem a tem.
     hidden: [
       ...(canViewClientDocuments(user) ? [] : (["documents"] as const)),
-      ...(canViewClientHistory(user) ? [] : (["history"] as const)),
+      ...(canViewClientAudit(user) ? [] : (["audit"] as const)),
     ],
   };
   return (

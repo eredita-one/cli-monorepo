@@ -689,7 +689,7 @@
       "label": "Sezioni della scheda",
       "data": "Dati",
       "documents": "Documenti",
-      "history": "Cronologia",
+      "audit": "Registro modifiche",
       "properties": "Immobili",
       "services": "Servizi",
       "fiscal": "Fiscale",
@@ -704,8 +704,9 @@
       "fiscal": "Adempimenti fiscali del cliente (IMU, dichiarazioni, F24), insieme al commercialista.",
       "journey": "Percorso di relocation: le tappe dal contratto alla residenza (codice fiscale, visto o cittadinanza, documenti, casa, arrivo)."
     },
-    "history": {
-      "intro": "Chi ha cambiato cosa e quando, dal più recente al più vecchio.",
+    "audit": {
+      "search": "Cerca nel registro",
+      "searchPlaceholder": "Cerca per valore, file o autore",
       "filter": "Tipo di evento",
       "categories": {
         "all": "Tutti",
@@ -715,7 +716,7 @@
         "attachments": "Documenti (file)"
       },
       "empty": "Nessun evento registrato finora.",
-      "emptyFiltered": "Nessun evento di questo tipo.",
+      "emptyFiltered": "Nessun evento trovato con questi filtri.",
       "unknownActor": "Utente rimosso",
       "by": "Da",
       "columns": {
@@ -754,7 +755,6 @@
       }
     },
     "attachments": {
-      "intro": "Archivio dei file personali del cliente: ogni documento con uno o più file (PDF, JPG o PNG, fino a 10 MB ciascuno).",
       "filter": "Gruppo",
       "all": "Tutti",
       "columns": {

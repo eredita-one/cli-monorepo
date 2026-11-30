@@ -2,7 +2,13 @@
 
 import { format } from "@repo/i18n/format";
 import { initialsOf } from "@repo/ui/dashboard/blocks";
-import { DEFAULT_PAGE_SIZE, FilterSelect, TableEmpty, TableFooter } from "@repo/ui/dashboard/table-kit";
+import {
+  DEFAULT_PAGE_SIZE,
+  FilterSelect,
+  SearchField,
+  TableEmpty,
+  TableFooter,
+} from "@repo/ui/dashboard/table-kit";
 import {
   Activity,
   BadgeCheck,
@@ -16,9 +22,9 @@ import {
   UserX,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useTransition } from "react";
-import type { HistoryEntry } from "@/lib/clients-api";
-import { HISTORY_CATEGORIES, type HistoryCategory } from "@/lib/history-categories";
+import { useEffect, useEffectEvent, useState, useTransition } from "react";
+import type { AuditLogEntry } from "@/lib/clients-api";
+import { AUDIT_CATEGORIES, type AuditCategory } from "@/lib/audit-categories";
 import type { ClientsText } from "../../_components/types";
 import { type DescribedEvent, describeEvent } from "./describe-event";
 
@@ -51,27 +57,31 @@ function ActorChip({ kind, name }: { kind: ActorKind; name: string }) {
 }
 
 /**
- * Aba "Histórico": eventos do cliente, do mais recente para o mais antigo. Filtro e página
- * ficam no endereço; o servidor busca a página na API (o "voltar" do navegador funciona).
+ * Aba "Auditoria": eventos do cliente, do mais recente para o mais antigo. Busca, filtro e
+ * página ficam no endereço; o servidor busca a página na API (o "voltar" do navegador
+ * funciona). A busca é da API (todas as páginas): conteúdo do evento ou nome de quem fez.
  */
-export function HistoryBrowser({
+export function AuditLogBrowser({
   locale,
   entries,
   total,
   page,
   pageSize,
   perPageLabel,
+  search: currentSearch,
   category,
   systemLabel,
   t,
 }: {
   locale: string;
-  entries: HistoryEntry[];
+  entries: AuditLogEntry[];
   total: number;
   page: number;
   pageSize: number;
   perPageLabel: string;
-  category: HistoryCategory | "";
+  /** Busca do endereço (`?q=`). */
+  search: string;
+  category: AuditCategory | "";
   /** Quem fez quando foi o próprio sistema (seed). */
   systemLabel: string;
   t: ClientsText;
@@ -79,15 +89,17 @@ export function HistoryBrowser({
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
-  const h = t.history;
+  const [search, setSearch] = useState(currentSearch);
+  const h = t.audit;
 
   /**
-   * Trocar o filtro ou os itens por página volta à página 1; trocar de página entra no
-   * histórico do navegador.
+   * Buscar, trocar o filtro ou os itens por página volta à página 1; trocar de página entra
+   * no histórico do navegador.
    */
-  function navigate(changes: { category?: HistoryCategory | ""; page?: number; size?: number }) {
-    const next = { category, page: 1, size: pageSize, ...changes };
+  function navigate(changes: { q?: string; category?: AuditCategory | ""; page?: number; size?: number }) {
+    const next = { q: currentSearch, category, page: 1, size: pageSize, ...changes };
     const params = new URLSearchParams();
+    if (next.q) params.set("q", next.q);
     if (next.category) params.set("category", next.category);
     if (next.size !== DEFAULT_PAGE_SIZE) params.set("size", String(next.size));
     if (next.page > 1) params.set("page", String(next.page));
@@ -98,6 +110,16 @@ export function HistoryBrowser({
     });
   }
 
+  // A busca vai à API só depois de uma pausa na digitação.
+  const searchNow = useEffectEvent((value: string) => {
+    if (value !== currentSearch) navigate({ q: value });
+  });
+  useEffect(() => {
+    const timer = setTimeout(() => searchNow(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const filtered = !!(currentSearch || category);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total ? (page - 1) * pageSize + 1 : 0;
   const to = Math.min(page * pageSize, total);
@@ -105,25 +127,24 @@ export function HistoryBrowser({
 
   return (
     <section
-      aria-labelledby="client-history-title"
+      aria-labelledby="client-audit-title"
       aria-busy={pending || undefined}
       className="rounded-xl border border-line bg-white px-4 pt-4 pb-1 shadow-[0_2px_7px_rgb(21_55_41/0.02)] sm:px-5 sm:pt-5"
     >
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 id="client-history-title" className="text-xl font-semibold tracking-[-0.01em] text-ink">
-            {t.tabs.history}
-          </h2>
-          <p className="mt-1 text-sm text-ink-muted">{h.intro}</p>
-        </div>
+      {/* A aba já diz o que é: o título fica só para leitores de tela. */}
+      <h2 id="client-audit-title" className="sr-only">
+        {t.tabs.audit}
+      </h2>
+      <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <SearchField label={h.search} placeholder={h.searchPlaceholder} value={search} onChange={setSearch} />
         <FilterSelect
-          id="client-history-category"
+          id="client-audit-category"
           label={h.filter}
           value={category}
-          onChange={(value) => navigate({ category: value as HistoryCategory | "" })}
+          onChange={(value) => navigate({ category: value as AuditCategory | "" })}
         >
           <option value="">{h.categories.all}</option>
-          {HISTORY_CATEGORIES.map((item) => (
+          {AUDIT_CATEGORIES.map((item) => (
             <option key={item} value={item}>
               {h.categories[item]}
             </option>
@@ -132,7 +153,7 @@ export function HistoryBrowser({
       </div>
 
       {entries.length === 0 ? (
-        <TableEmpty title={category ? h.emptyFiltered : h.empty} />
+        <TableEmpty title={filtered ? h.emptyFiltered : h.empty} />
       ) : (
         <>
           {/* Cabeçalho das colunas (só a partir do tablet; o recuo é o do ícone do evento). */}

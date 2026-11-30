@@ -1,12 +1,12 @@
 import { format } from "@repo/i18n/format";
 import { countryName } from "@repo/validation/countries";
 import { formatPhone } from "@repo/validation/phones";
-import type { HistoryEntry } from "@/lib/clients-api";
+import type { AuditLogEntry } from "@/lib/clients-api";
 import { attachmentLabel, fileCountText } from "../../_components/attachment-text";
 import { formatCivilDate } from "../../_components/format";
 import type { ClientsText } from "../../_components/types";
 
-// Tradução dos eventos do histórico (`person_audit_log`) em frases legíveis. A API grava os
+// Tradução dos eventos da auditoria (`person_audit_log`) em frases legíveis. A API grava os
 // dados sensíveis já mascarados ("•••" e números de CPF/passaporte mascarados): aqui só se
 // formata o que veio. Evento ou campo desconhecido não quebra a tela.
 
@@ -54,11 +54,11 @@ function fieldLabel(field: string, context: Context, t: ClientsText): string {
 
 /** Valor de um campo para exibição: enums traduzidos, datas, países, telefones, listas. */
 function formatValue(field: string, value: unknown, context: Context, t: ClientsText, locale: string): string {
-  if (value === null || value === undefined || value === "") return t.history.emptyValue;
+  if (value === null || value === undefined || value === "") return t.audit.emptyValue;
   if (value === MASKED) return t.values.restricted;
-  if (typeof value === "boolean") return value ? t.history.yes : t.history.no;
+  if (typeof value === "boolean") return value ? t.audit.yes : t.audit.no;
   if (field === "nationalities" && Array.isArray(value)) {
-    if (value.length === 0) return t.history.emptyValue;
+    if (value.length === 0) return t.audit.emptyValue;
     return value
       .filter(isRecord)
       .map((item) => {
@@ -142,9 +142,9 @@ function fileNames(value: unknown): string {
     .join(", ");
 }
 
-/** Frase, campos alterados e notas de um evento do histórico. */
-export function describeEvent(entry: HistoryEntry, t: ClientsText, locale: string): DescribedEvent {
-  const events = t.history.events;
+/** Frase, campos alterados e notas de um evento da auditoria. */
+export function describeEvent(entry: AuditLogEntry, t: ClientsText, locale: string): DescribedEvent {
+  const events = t.audit.events;
   const data = entry.data ?? {};
   const base = { notes: [] as string[], changes: [] as DescribedChange[] };
 
@@ -197,7 +197,7 @@ export function describeEvent(entry: HistoryEntry, t: ClientsText, locale: strin
         kind: "document",
         title: format(events.PersonDocumentRemoved, { document: documentText(data, t) }),
         notes: isRecord(data.newPrimary)
-          ? [format(t.history.newPrimary, { value: documentText(data.newPrimary, t) })]
+          ? [format(t.audit.newPrimary, { value: documentText(data.newPrimary, t) })]
           : [],
       };
     case "PersonPrimaryDocumentChanged":
@@ -206,7 +206,7 @@ export function describeEvent(entry: HistoryEntry, t: ClientsText, locale: strin
         category: "documents",
         kind: "document",
         title: format(events.PersonPrimaryDocumentChanged, { document: documentText(data.to, t) }),
-        notes: isRecord(data.from) ? [format(t.history.previousValue, { value: documentText(data.from, t) })] : [],
+        notes: isRecord(data.from) ? [format(t.audit.previousValue, { value: documentText(data.from, t) })] : [],
       };
     case "AddressAdded":
       return {
@@ -245,7 +245,7 @@ export function describeEvent(entry: HistoryEntry, t: ClientsText, locale: strin
         kind: "address",
         title: format(events.AddressRemoved, { address: addressText(data.address, t, locale) }),
         notes: isRecord(data.newPrimary)
-          ? [format(t.history.newPrimary, { value: addressText(data.newPrimary, t, locale) })]
+          ? [format(t.audit.newPrimary, { value: addressText(data.newPrimary, t, locale) })]
           : [],
       };
     case "PrimaryAddressChanged":
@@ -255,7 +255,7 @@ export function describeEvent(entry: HistoryEntry, t: ClientsText, locale: strin
         kind: "address",
         title: format(events.PrimaryAddressChanged, { address: addressText(data.to, t, locale) }),
         notes: isRecord(data.from)
-          ? [format(t.history.previousValue, { value: addressText(data.from, t, locale) })]
+          ? [format(t.audit.previousValue, { value: addressText(data.from, t, locale) })]
           : [],
       };
     // Repositório de arquivos (aba Documentos). O evento guarda o tipo e o nome do documento

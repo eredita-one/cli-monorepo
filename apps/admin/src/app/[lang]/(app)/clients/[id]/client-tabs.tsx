@@ -4,11 +4,11 @@ import {
   BriefcaseBusiness,
   Clock3,
   FileText,
-  History,
   Home,
   Landmark,
   type LucideIcon,
   Plane,
+  ScrollText,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -19,18 +19,18 @@ import { CLIENT_TABS, type ClientTabId } from "./tabs";
 const ICONS: Record<ClientTabId, LucideIcon> = {
   data: UserRound,
   documents: FileText,
-  history: History,
   properties: Home,
   services: BriefcaseBusiness,
   fiscal: Landmark,
   journey: Plane,
+  audit: ScrollText,
 };
 
 type Props = {
   /** `/{lang}/clients/{id}`. */
   base: string;
   labels: ClientsText["tabs"];
-  /** Abas que a pessoa não pode ver (Documentos e Histórico têm permissão própria). */
+  /** Abas que a pessoa não pode ver (Documentos e Auditoria têm permissão própria). */
   hidden: readonly ClientTabId[];
 };
 

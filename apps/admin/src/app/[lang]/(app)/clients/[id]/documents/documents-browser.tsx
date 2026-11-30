@@ -135,7 +135,7 @@ export function DocumentsBrowser({
   const current = dialog && "attachmentId" in dialog ? byId(dialog.attachmentId) : undefined;
 
   const actorName = (actor: { name: string | null } | null) =>
-    actor ? (actor.name ?? t.history.unknownActor) : systemLabel;
+    actor ? (actor.name ?? t.audit.unknownActor) : systemLabel;
 
   function documentActions(attachment: Attachment) {
     const name = label(attachment);
@@ -319,23 +319,14 @@ export function DocumentsBrowser({
       aria-labelledby="client-documents-title"
       className="rounded-xl border border-line bg-white px-4 pt-4 pb-2 shadow-[0_2px_7px_rgb(21_55_41/0.02)] sm:px-5 sm:pt-5"
     >
-      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h2 id="client-documents-title" className="text-xl font-semibold tracking-[-0.01em] text-ink">
-            {t.tabs.documents}
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">{a.intro}</p>
-        </div>
-        {canAttach ? (
-          <button type="button" onClick={() => setDialog({ kind: "upload" })} className={buttonClass("primary")}>
-            <Upload aria-hidden />
-            {a.actions.upload}
-          </button>
-        ) : null}
-      </div>
+      {/* A aba já diz o que é: o título fica só para leitores de tela. */}
+      <h2 id="client-documents-title" className="sr-only">
+        {t.tabs.documents}
+      </h2>
 
+      {/* Filtro e envio numa linha só. Sem documentos, o estado vazio traz o botão de envio. */}
       {attachments.length > 0 ? (
-        <div className="mb-3 flex">
+        <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <FilterSelect
             id="client-documents-group"
             label={a.filter}
@@ -349,6 +340,12 @@ export function DocumentsBrowser({
               </option>
             ))}
           </FilterSelect>
+          {canAttach ? (
+            <button type="button" onClick={() => setDialog({ kind: "upload" })} className={buttonClass("primary")}>
+              <Upload aria-hidden />
+              {a.actions.upload}
+            </button>
+          ) : null}
         </div>
       ) : null}
 

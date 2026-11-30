@@ -8,33 +8,33 @@ import { Suspense } from "react";
 import { requireUser } from "@/auth";
 import { Notice } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
-import { canViewClientHistory } from "@/lib/access";
+import { canViewClientAudit } from "@/lib/access";
 import { clientsApi } from "@/lib/clients-api";
-import { isHistoryCategory } from "@/lib/history-categories";
+import { isAuditCategory } from "@/lib/audit-categories";
 import { load } from "@/lib/server";
-import { HistoryBrowser } from "./history-browser";
+import { AuditLogBrowser } from "./audit-log-browser";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
-  return { title: `${dict.clients.tabs.history} · ${dict.clients.title}` };
+  return { title: `${dict.clients.tabs.audit} · ${dict.clients.title}` };
 }
 
-/** Aba "Histórico": a auditoria do cliente. Permissão própria (`admin.clients.history.view`). */
-export default async function ClientHistoryPage({
+/** Aba "Auditoria": quem mudou o quê e quando no cliente. Permissão própria (`admin.clients.audit.view`). */
+export default async function ClientAuditPage({
   params,
   searchParams,
-}: PageProps<"/[lang]/clients/[id]/history">) {
+}: PageProps<"/[lang]/clients/[id]/audit">) {
   const locale = await getLocale();
   return (
     <Suspense fallback={<TableSkeleton label={sharedMessages[locale].shell.loading} rows={6} columns={3} />}>
-      <ClientHistory locale={locale} params={params} searchParams={searchParams} />
+      <ClientAudit locale={locale} params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-/** Filtro, página e itens por página vindos do endereço; valor estranho é ignorado. */
+/** Busca, filtro, página e itens por página vindos do endereço; valor estranho é ignorado. */
 function parse(params: SearchParams) {
   const one = (key: string) => {
     const value = params[key];
@@ -45,11 +45,12 @@ function parse(params: SearchParams) {
   return {
     page: Number.isFinite(page) && page > 1 ? page : 1,
     size: parsePageSize(params.size),
-    category: isHistoryCategory(category) ? category : "",
+    q: one("q").slice(0, 100),
+    category: isAuditCategory(category) ? category : "",
   } as const;
 }
 
-async function ClientHistory({
+async function ClientAudit({
   locale,
   params,
   searchParams,
@@ -65,11 +66,16 @@ async function ClientHistory({
     getDictionary(),
   ]);
   // A aba nem aparece sem a permissão; o endereço digitado mostra o aviso.
-  if (!canViewClientHistory(user)) return <Notice>{dict.common.noPermission}</Notice>;
+  if (!canViewClientAudit(user)) return <Notice>{dict.common.noPermission}</Notice>;
 
   const fetchPage = (page: number) =>
     load(() =>
-      clientsApi.history(id, { page, pageSize: query.size, category: query.category || undefined }),
+      clientsApi.auditLog(id, {
+        page,
+        pageSize: query.size,
+        category: query.category || undefined,
+        search: query.q || undefined,
+      }),
     );
   const first = await fetchPage(query.page);
   if ("error" in first) {
@@ -88,13 +94,14 @@ async function ClientHistory({
   }
 
   return (
-    <HistoryBrowser
+    <AuditLogBrowser
       locale={locale}
       entries={result.items}
       total={result.total}
       page={page}
       pageSize={query.size}
       perPageLabel={sharedMessages[locale].shell.perPage}
+      search={query.q}
       category={query.category}
       systemLabel={dict.common.system}
       t={dict.clients}

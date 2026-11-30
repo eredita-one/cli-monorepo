@@ -10,7 +10,7 @@ const CONTABIL_MANAGE = "admin.access.contabil.manage";
 const CLIENTS_VIEW = "admin.clients.view";
 const CLIENTS_EDIT = "admin.clients.edit";
 const CLIENTS_SENSITIVE = "admin.clients.sensitive.view";
-const CLIENTS_HISTORY = "admin.clients.history.view";
+const CLIENTS_AUDIT = "admin.clients.audit.view";
 const DOCUMENTS_VIEW = "admin.documents.view";
 const DOCUMENTS_ATTACH = "admin.documents.attach";
 const DOCUMENTS_REMOVE = "admin.documents.remove";
@@ -42,7 +42,7 @@ export const canEditClients = (user: StaffUser) => can(user, CLIENTS_VIEW) && ca
 export const canChangeSensitiveClientData = (user: StaffUser) => can(user, CLIENTS_SENSITIVE);
 
 /** Aba "Histórico" da ficha: permissão própria, além de ver o cliente (como a API exige). */
-export const canViewClientHistory = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, CLIENTS_HISTORY);
+export const canViewClientAudit = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, CLIENTS_AUDIT);
 
 /** Aba "Documentos" da ficha (repositório de arquivos): ver a lista, abrir e baixar. */
 export const canViewClientDocuments = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, DOCUMENTS_VIEW);

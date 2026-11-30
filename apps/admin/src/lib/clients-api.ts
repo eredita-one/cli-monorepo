@@ -11,7 +11,7 @@ import type {
 import type { AttachmentContentType, AttachmentKind } from "@repo/validation/attachments";
 import type { DocumentType, PersonType } from "@repo/validation/documents";
 import { AUTH } from "@/auth-config";
-import type { HistoryCategory } from "./history-categories";
+import type { AuditCategory } from "./audit-categories";
 
 // Cadastro de clientes da api-backend (`/admin/clients`), chamado em nome de quem está
 // logado. Toda regra (validação, máscara de dados sensíveis, vínculo pelo documento) é da
@@ -173,7 +173,7 @@ export type PossibleDuplicate = {
  * Um evento do histórico do cliente. `data` depende do `type` (veja o Swagger); os dados
  * sensíveis já vêm mascarados pela API ("•••", números de CPF/passaporte mascarados).
  */
-export type HistoryEntry = {
+export type AuditLogEntry = {
   id: string;
   type: string;
   occurredAt: string;
@@ -182,9 +182,9 @@ export type HistoryEntry = {
   data: Record<string, unknown>;
 };
 
-export type HistoryPage = { items: HistoryEntry[]; total: number; page: number; pageSize: number };
+export type AuditLogPage = { items: AuditLogEntry[]; total: number; page: number; pageSize: number };
 
-export type HistoryQuery = { page?: number; pageSize?: number; category?: HistoryCategory };
+export type AuditLogQuery = { page?: number; pageSize?: number; category?: AuditCategory; search?: string };
 
 /** Um arquivo de um documento do repositório (aba Documentos). */
 export type AttachmentFile = {
@@ -239,9 +239,9 @@ const id = encodeURIComponent;
 export const clientsApi = {
   list: (query: ClientListQuery) => api<ClientPage>(`/admin/clients${queryString(query)}`),
   get: (clientId: string) => api<Client>(`/admin/clients/${id(clientId)}`),
-  /** Exige `admin.clients.history.view` além de ver o cliente. */
-  history: (clientId: string, query: HistoryQuery) =>
-    api<HistoryPage>(`/admin/clients/${id(clientId)}/history${queryString(query)}`),
+  /** Exige `admin.clients.audit.view` além de ver o cliente. */
+  auditLog: (clientId: string, query: AuditLogQuery) =>
+    api<AuditLogPage>(`/admin/clients/${id(clientId)}/audit${queryString(query)}`),
   create: (body: CreateClientBody) => api<Client>("/admin/clients", "POST", body),
   link: (personId: string) => api<Client>("/admin/clients/link", "POST", { personId }),
   update: (clientId: string, body: UpdateClientBody) =>

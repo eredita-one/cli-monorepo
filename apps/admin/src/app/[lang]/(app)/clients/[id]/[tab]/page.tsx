@@ -8,7 +8,7 @@ import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { isUpcomingTab, type UpcomingTabId } from "../tabs";
 
 // Abas da ficha que ainda não têm módulo (`upcoming` em ../tabs.ts). As pastas das abas
-// prontas (ex.: `documents/`, `history/`) têm prioridade sobre esta rota.
+// prontas (ex.: `documents/`, `audit/`) têm prioridade sobre esta rota.
 
 const ICONS: Record<UpcomingTabId, LucideIcon> = {
   properties: Home,

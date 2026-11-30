@@ -689,7 +689,7 @@
       "label": "Client sheet sections",
       "data": "Details",
       "documents": "Documents",
-      "history": "History",
+      "audit": "Audit log",
       "properties": "Properties",
       "services": "Services",
       "fiscal": "Tax",
@@ -704,8 +704,9 @@
       "fiscal": "The client’s tax obligations (IMU, returns, F24), together with the commercialista.",
       "journey": "Relocation journey: the steps from contract to residence (codice fiscale, visa or citizenship, documents, housing, arrival)."
     },
-    "history": {
-      "intro": "Who changed what and when, newest first.",
+    "audit": {
+      "search": "Search the audit log",
+      "searchPlaceholder": "Search by value, file or author",
       "filter": "Event type",
       "categories": {
         "all": "All",
@@ -715,7 +716,7 @@
         "attachments": "Documents (files)"
       },
       "empty": "No events recorded yet.",
-      "emptyFiltered": "No events of this type.",
+      "emptyFiltered": "No events match these filters.",
       "unknownActor": "Removed user",
       "by": "By",
       "columns": {
@@ -754,7 +755,6 @@
       }
     },
     "attachments": {
-      "intro": "The client’s personal file repository: each document with one or more files (PDF, JPG or PNG, up to 10 MB each).",
       "filter": "Group",
       "all": "All",
       "columns": {

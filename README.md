@@ -169,14 +169,16 @@ passa a sua configuração:
     assinadas, o navegador faz o PUT direto ao armazenamento (XHR, com progresso, sem
     `Content-Type`) e outra Server Action registra; os links de leitura (~1 min) são pedidos
     no clique. O armazenamento precisa liberar o CORS do painel para o PUT;
-  - **Histórico** (`/history`): a auditoria do cliente (quem mudou o quê e quando), com
-    filtro por tipo de evento e paginação no endereço;
   - **Imóveis, Serviços, Fiscal, Jornada**: cartão "em desenvolvimento" (rota `[tab]`).
-    Quando o módulo vier, crie a pasta da aba e tire o `upcoming` em `[id]/tabs.ts`.
+    Quando o módulo vier, crie a pasta da aba e tire o `upcoming` em `[id]/tabs.ts`;
+  - **Auditoria** (`/audit`), a última aba: quem mudou o quê e quando no cliente, em três
+    colunas (evento, autor, data), com busca (na API: valores gravados, nomes de arquivo e
+    quem fez, sem acento), filtro por tipo de evento e paginação no endereço.
+    Não confundir com a "Linha do tempo" (interações e atividades com o cliente).
 - **Permissões:** ver `admin.clients.view`; gravar + `admin.clients.edit`; sem
   `admin.clients.sensitive.view`, CPF, passaporte, estado civil e regime aparecem como
-  "Restrito" e não podem ser alterados (a API mascara e recusa). A aba Histórico exige
-  `admin.clients.history.view` e a aba Documentos, `admin.documents.view` (sem elas, a aba
+  "Restrito" e não podem ser alterados (a API mascara e recusa). A aba Auditoria exige
+  `admin.clients.audit.view` e a aba Documentos, `admin.documents.view` (sem elas, a aba
   nem aparece); enviar e editar documentos, `admin.documents.attach`; remover,
   `admin.documents.remove`.
 
