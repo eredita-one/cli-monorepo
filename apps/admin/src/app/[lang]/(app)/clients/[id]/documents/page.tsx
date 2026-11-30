@@ -53,6 +53,7 @@ async function ClientDocuments({ locale, params }: { locale: Locale; params: Pro
       errors={dict.errors}
       canAttach={canAttachClientDocuments(user)}
       canRemove={canRemoveClientDocuments(user)}
+      treeLabels={sharedMessages[locale].shell.tree}
     />
   );
 }

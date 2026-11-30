@@ -757,6 +757,13 @@
       "intro": "Repositorio de archivos personales del cliente: cada documento con uno o más archivos (PDF, JPG o PNG, hasta 10 MB cada uno).",
       "filter": "Grupo",
       "all": "Todos",
+      "columns": {
+        "document": "Documento",
+        "files": "Archivos",
+        "uploadedBy": "Enviado por",
+        "date": "Fecha",
+        "actions": "Acciones"
+      },
       "groups": {
         "identity": "Identidad y ciudadanía",
         "residence": "Residencia",
@@ -806,7 +813,6 @@
         "one": "{count} archivo",
         "other": "{count} archivos"
       },
-      "uploadedBy": "Subido por {name} el {date}",
       "fileTypes": {
         "pdf": "PDF",
         "image": "Imagen"

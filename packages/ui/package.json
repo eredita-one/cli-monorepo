@@ -16,6 +16,7 @@
     "./dashboard/styles": "./src/dashboard/styles.ts",
     "./preferences": "./src/preferences/preferences-view.tsx",
     "./dashboard/table-kit": "./src/dashboard/table-kit.tsx",
+    "./dashboard/tree-table": "./src/dashboard/tree-table.tsx",
     "./dashboard/skeletons": "./src/dashboard/skeletons.tsx",
     "./form": "./src/form/index.ts",
     "./dialog": "./src/dialog.tsx",

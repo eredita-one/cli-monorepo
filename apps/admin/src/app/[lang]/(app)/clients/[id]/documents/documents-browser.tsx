@@ -1,7 +1,7 @@
 "use client";
 
-import { format } from "@repo/i18n/format";
 import { FilterSelect } from "@repo/ui/dashboard/table-kit";
+import { TreeTable, type TreeTableColumn, type TreeTableLabels } from "@repo/ui/dashboard/tree-table";
 import { buttonClass } from "@repo/ui/dashboard/styles";
 import { ModalDialog } from "@repo/ui/dialog";
 import { Spinner } from "@repo/ui/form";
@@ -35,6 +35,11 @@ type Dialog =
 
 type Viewer = { attachmentId: string; index: number; url: string };
 
+/** Linhas da tabela em árvore: o documento e, por baixo, os arquivos dele. */
+type DocumentRow =
+  | { kind: "document"; attachment: Attachment }
+  | { kind: "file"; attachment: Attachment; file: AttachmentFile };
+
 const isImage = (file: AttachmentFile) => file.contentType !== "application/pdf";
 
 /**
@@ -52,6 +57,7 @@ export function DocumentsBrowser({
   errors,
   canAttach,
   canRemove,
+  treeLabels,
 }: {
   clientId: string;
   attachments: Attachment[];
@@ -62,6 +68,8 @@ export function DocumentsBrowser({
   errors: ErrorsText;
   canAttach: boolean;
   canRemove: boolean;
+  /** Abrir e fechar as linhas da tabela (textos compartilhados). */
+  treeLabels: TreeTableLabels;
 }) {
   const a = t.attachments;
   const [group, setGroup] = useState<AttachmentGroup | "">("");
@@ -126,6 +134,186 @@ export function DocumentsBrowser({
   const viewedImages = viewed?.files.filter(isImage) ?? [];
   const current = dialog && "attachmentId" in dialog ? byId(dialog.attachmentId) : undefined;
 
+  const actorName = (actor: { name: string | null } | null) =>
+    actor ? (actor.name ?? t.history.unknownActor) : systemLabel;
+
+  function documentActions(attachment: Attachment) {
+    const name = label(attachment);
+    return (
+      <div className="inline-flex items-center justify-end gap-0.5">
+        {canAttach && attachment.files.length < MAX_FILES_PER_ATTACHMENT ? (
+          <button
+            type="button"
+            aria-label={`${a.actions.addFiles}: ${name}`}
+            title={a.actions.addFiles}
+            onClick={() => setDialog({ kind: "addFiles", attachmentId: attachment.id })}
+            className={buttonClass("ghost", "icon")}
+          >
+            <FilePlus2 aria-hidden />
+          </button>
+        ) : null}
+        {canAttach ? (
+          <button
+            type="button"
+            aria-label={`${a.actions.edit}: ${name}`}
+            title={a.actions.edit}
+            onClick={() => setDialog({ kind: "edit", attachmentId: attachment.id })}
+            className={buttonClass("ghost", "icon")}
+          >
+            <Pencil aria-hidden />
+          </button>
+        ) : null}
+        {canRemove ? (
+          <button
+            type="button"
+            aria-label={`${a.actions.removeDocument}: ${name}`}
+            title={a.actions.removeDocument}
+            onClick={() => setDialog({ kind: "removeDocument", attachmentId: attachment.id })}
+            className={buttonClass("ghost", "icon")}
+          >
+            <Trash2 aria-hidden />
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  function fileActions(attachment: Attachment, file: AttachmentFile) {
+    const viewing = opening === `${file.id}:view`;
+    const downloading = opening === `${file.id}:download`;
+    // O último arquivo não sai sozinho: a ação vira "remover o documento".
+    const lastFile = attachment.files.length === 1;
+    return (
+      <div className="inline-flex items-center justify-end gap-0.5">
+        <button
+          type="button"
+          aria-label={`${a.actions.view}: ${file.fileName}`}
+          title={a.actions.view}
+          disabled={viewing}
+          aria-busy={viewing || undefined}
+          onClick={() => view(attachment, file)}
+          className={buttonClass("ghost", "icon")}
+        >
+          {viewing ? <Spinner /> : <Eye aria-hidden />}
+        </button>
+        <button
+          type="button"
+          aria-label={`${a.actions.download}: ${file.fileName}`}
+          title={a.actions.download}
+          disabled={downloading}
+          aria-busy={downloading || undefined}
+          onClick={() => download(attachment.id, file)}
+          className={buttonClass("ghost", "icon")}
+        >
+          {downloading ? <Spinner /> : <Download aria-hidden />}
+        </button>
+        {canRemove ? (
+          <button
+            type="button"
+            aria-label={`${a.actions.removeFile}: ${file.fileName}`}
+            title={a.actions.removeFile}
+            onClick={() =>
+              setDialog(
+                lastFile
+                  ? { kind: "removeDocument", attachmentId: attachment.id, lastFileId: file.id }
+                  : { kind: "removeFile", attachmentId: attachment.id, fileId: file.id },
+              )
+            }
+            className={buttonClass("ghost", "icon")}
+          >
+            <Trash2 aria-hidden />
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  /** Documento na linha de cima; os arquivos dele abrem por baixo. */
+  const columns: TreeTableColumn<DocumentRow>[] = [
+    {
+      id: "document",
+      header: a.columns.document,
+      cell: (row) => {
+        if (row.kind === "file") {
+          return (
+            <div className="flex min-w-0 items-center gap-2.5">
+              <FileTypeIcon contentType={row.file.contentType} a={a} />
+              <div className="min-w-0">
+                <p className="text-[13px] text-ink [overflow-wrap:anywhere]">{row.file.fileName}</p>
+                {/* No celular as colunas de tamanho e data somem: o resumo vem aqui. */}
+                <p className="text-xs text-ink-faint sm:hidden">
+                  {formatBytes(locale, row.file.sizeBytes)} · {formatDateTime(locale, row.file.uploadedAt)}
+                </p>
+              </div>
+            </div>
+          );
+        }
+        const { attachment } = row;
+        const itemGroup = attachmentGroupOf(attachment.kind);
+        const Icon = GROUP_ICONS[itemGroup];
+        const other = attachment.kind === "OTHER";
+        const title = other ? (attachment.name ?? a.kinds.OTHER) : a.kinds[attachment.kind];
+        const detail = other ? null : attachment.name;
+        return (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden
+              className="grid size-8 shrink-0 place-items-center rounded-lg border border-line-soft bg-[#f3f7f4] text-brand-700 max-sm:hidden"
+            >
+              <Icon className="size-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">
+                {title}
+                {detail ? <span className="font-normal text-ink-muted"> · {detail}</span> : null}
+              </p>
+              <p className="text-xs text-ink-faint">
+                {a.groups[itemGroup]}
+                <span className="sm:hidden"> · {fileCountText(a, locale, attachment.files.length)}</span>
+              </p>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      id: "files",
+      header: a.columns.files,
+      hideBelow: "sm",
+      className: "w-28 whitespace-nowrap",
+      cell: (row) =>
+        row.kind === "document"
+          ? fileCountText(a, locale, row.attachment.files.length)
+          : formatBytes(locale, row.file.sizeBytes),
+    },
+    {
+      id: "uploadedBy",
+      header: a.columns.uploadedBy,
+      hideBelow: "md",
+      className: "w-44",
+      cell: (row) => (
+        <span className="block max-w-44 truncate">
+          {actorName(row.kind === "document" ? row.attachment.createdBy : row.file.uploadedBy)}
+        </span>
+      ),
+    },
+    {
+      id: "date",
+      header: a.columns.date,
+      hideBelow: "sm",
+      className: "w-40 whitespace-nowrap",
+      cell: (row) => formatDateTime(locale, row.kind === "document" ? row.attachment.createdAt : row.file.uploadedAt),
+    },
+    {
+      id: "actions",
+      header: a.columns.actions,
+      srOnlyHeader: true,
+      align: "end",
+      className: "w-px whitespace-nowrap",
+      cell: (row) => (row.kind === "document" ? documentActions(row.attachment) : fileActions(row.attachment, row.file)),
+    },
+  ];
+
   return (
     <section
       aria-labelledby="client-documents-title"
@@ -147,7 +335,7 @@ export function DocumentsBrowser({
       </div>
 
       {attachments.length > 0 ? (
-        <div className="mb-1 flex border-b border-line-soft pb-3">
+        <div className="mb-3 flex">
           <FilterSelect
             id="client-documents-group"
             label={a.filter}
@@ -183,139 +371,19 @@ export function DocumentsBrowser({
           ) : null}
         </div>
       ) : (
-        <ul className="divide-y divide-line-soft">
-          {visible.map((attachment) => {
-            const itemGroup = attachmentGroupOf(attachment.kind);
-            const Icon = GROUP_ICONS[itemGroup];
-            const other = attachment.kind === "OTHER";
-            const title = other ? (attachment.name ?? a.kinds.OTHER) : a.kinds[attachment.kind];
-            const detail = other ? null : attachment.name;
-            const uploader = attachment.createdBy ? (attachment.createdBy.name ?? t.history.unknownActor) : systemLabel;
-            const when = formatDateTime(locale, attachment.createdAt);
-            const lastFile = attachment.files.length === 1;
-            return (
-              <li key={attachment.id} className="py-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 gap-3">
-                    <span
-                      aria-hidden
-                      className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg border border-line-soft bg-[#f3f7f4] text-brand-700"
-                    >
-                      <Icon className="size-4" />
-                    </span>
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[11px] font-semibold tracking-[0.06em] text-ink-faint uppercase">
-                        {a.groups[itemGroup]}
-                      </p>
-                      <h3 className="text-[15px] font-semibold break-words text-ink">
-                        {title}
-                        {detail ? <span className="font-normal text-ink-muted"> · {detail}</span> : null}
-                      </h3>
-                      <p className="text-xs text-ink-muted">
-                        {fileCountText(a, locale, attachment.files.length)} ·{" "}
-                        {format(a.uploadedBy, { name: uploader, date: when })}
-                      </p>
-                    </div>
-                  </div>
-                  {canAttach || canRemove ? (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {canAttach && attachment.files.length < MAX_FILES_PER_ATTACHMENT ? (
-                        <button
-                          type="button"
-                          onClick={() => setDialog({ kind: "addFiles", attachmentId: attachment.id })}
-                          className={buttonClass("ghost", "sm")}
-                        >
-                          <FilePlus2 aria-hidden />
-                          {a.actions.addFiles}
-                        </button>
-                      ) : null}
-                      {canAttach ? (
-                        <button
-                          type="button"
-                          aria-label={`${a.actions.edit}: ${label(attachment)}`}
-                          onClick={() => setDialog({ kind: "edit", attachmentId: attachment.id })}
-                          className={buttonClass("ghost", "icon")}
-                        >
-                          <Pencil aria-hidden />
-                        </button>
-                      ) : null}
-                      {canRemove ? (
-                        <button
-                          type="button"
-                          aria-label={`${a.actions.removeDocument}: ${label(attachment)}`}
-                          onClick={() => setDialog({ kind: "removeDocument", attachmentId: attachment.id })}
-                          className={buttonClass("ghost", "icon")}
-                        >
-                          <Trash2 aria-hidden />
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-
-                <ul className="mt-3 divide-y divide-line-soft rounded-lg border border-line-soft sm:ml-12">
-                  {attachment.files.map((file) => {
-                    const by = file.uploadedBy ? (file.uploadedBy.name ?? t.history.unknownActor) : systemLabel;
-                    const viewing = opening === `${file.id}:view`;
-                    const downloading = opening === `${file.id}:download`;
-                    return (
-                      <li key={file.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
-                        <FileTypeIcon contentType={file.contentType} a={a} />
-                        <div className="min-w-0 flex-1 basis-48">
-                          <p className="truncate text-[13px] text-ink">{file.fileName}</p>
-                          <p className="text-xs text-ink-faint">
-                            {[formatBytes(locale, file.sizeBytes), by, formatDateTime(locale, file.uploadedAt)].join(" · ")}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            aria-label={`${a.actions.view}: ${file.fileName}`}
-                            disabled={viewing}
-                            aria-busy={viewing || undefined}
-                            onClick={() => view(attachment, file)}
-                            className={buttonClass("ghost", "sm")}
-                          >
-                            {viewing ? <Spinner /> : <Eye aria-hidden />}
-                            {a.actions.view}
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={`${a.actions.download}: ${file.fileName}`}
-                            title={a.actions.download}
-                            disabled={downloading}
-                            aria-busy={downloading || undefined}
-                            onClick={() => download(attachment.id, file)}
-                            className={buttonClass("ghost", "icon")}
-                          >
-                            {downloading ? <Spinner /> : <Download aria-hidden />}
-                          </button>
-                          {canRemove ? (
-                            <button
-                              type="button"
-                              aria-label={`${a.actions.removeFile}: ${file.fileName}`}
-                              title={a.actions.removeFile}
-                              onClick={() =>
-                                setDialog(
-                                  lastFile
-                                    ? { kind: "removeDocument", attachmentId: attachment.id, lastFileId: file.id }
-                                    : { kind: "removeFile", attachmentId: attachment.id, fileId: file.id },
-                                )
-                              }
-                              className={buttonClass("ghost", "icon")}
-                            >
-                              <Trash2 aria-hidden />
-                            </button>
-                          ) : null}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            );
-          })}
-        </ul>
+        <TreeTable
+          rows={visible.map((attachment): DocumentRow => ({ kind: "document", attachment }))}
+          columns={columns}
+          getRowId={(row) => (row.kind === "document" ? `d-${row.attachment.id}` : `f-${row.file.id}`)}
+          getChildren={(row) =>
+            row.kind === "document"
+              ? row.attachment.files.map((file): DocumentRow => ({ kind: "file", attachment: row.attachment, file }))
+              : undefined
+          }
+          rowLabel={(row) => (row.kind === "document" ? label(row.attachment) : row.file.fileName)}
+          labels={treeLabels}
+          caption={t.tabs.documents}
+        />
       )}
 
       <ModalDialog

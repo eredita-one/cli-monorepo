@@ -757,6 +757,13 @@
       "intro": "The client’s personal file repository: each document with one or more files (PDF, JPG or PNG, up to 10 MB each).",
       "filter": "Group",
       "all": "All",
+      "columns": {
+        "document": "Document",
+        "files": "Files",
+        "uploadedBy": "Uploaded by",
+        "date": "Date",
+        "actions": "Actions"
+      },
       "groups": {
         "identity": "Identity and citizenship",
         "residence": "Residence",
@@ -806,7 +813,6 @@
         "one": "{count} file",
         "other": "{count} files"
       },
-      "uploadedBy": "Uploaded by {name} on {date}",
       "fileTypes": {
         "pdf": "PDF",
         "image": "Image"

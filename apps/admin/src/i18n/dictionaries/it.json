@@ -757,6 +757,13 @@
       "intro": "Archivio dei file personali del cliente: ogni documento con uno o più file (PDF, JPG o PNG, fino a 10 MB ciascuno).",
       "filter": "Gruppo",
       "all": "Tutti",
+      "columns": {
+        "document": "Documento",
+        "files": "File",
+        "uploadedBy": "Caricato da",
+        "date": "Data",
+        "actions": "Azioni"
+      },
       "groups": {
         "identity": "Identità e cittadinanza",
         "residence": "Residenza",
@@ -806,7 +813,6 @@
         "one": "{count} file",
         "other": "{count} file"
       },
-      "uploadedBy": "Caricato da {name} il {date}",
       "fileTypes": {
         "pdf": "PDF",
         "image": "Immagine"

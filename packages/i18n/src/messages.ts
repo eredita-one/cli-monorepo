@@ -74,6 +74,8 @@ type SharedMessages = {
     loading: string;
     /** Seletor de itens por página no rodapé das listas. */
     perPage: string;
+    /** Tabela em árvore (`@repo/ui/dashboard/tree-table`): abrir e fechar as linhas filhas. */
+    tree: { expand: string; collapse: string; expandAll: string; collapseAll: string };
     sidebar: string;
     openMenu: string;
     closeMenu: string;
@@ -197,6 +199,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       loggingOut: "Uscita…",
       loading: "Caricamento…",
       perPage: "Elementi per pagina",
+      tree: { expand: "Espandi", collapse: "Comprimi", expandAll: "Espandi tutto", collapseAll: "Comprimi tutto" },
       sidebar: "Barra laterale",
       openMenu: "Apri il menu",
       closeMenu: "Chiudi il menu",
@@ -316,6 +319,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       loggingOut: "Saindo…",
       loading: "Carregando…",
       perPage: "Itens por página",
+      tree: { expand: "Expandir", collapse: "Recolher", expandAll: "Expandir tudo", collapseAll: "Recolher tudo" },
       sidebar: "Barra lateral",
       openMenu: "Abrir menu",
       closeMenu: "Fechar menu",
@@ -435,6 +439,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       loggingOut: "Saliendo…",
       loading: "Cargando…",
       perPage: "Elementos por página",
+      tree: { expand: "Expandir", collapse: "Contraer", expandAll: "Expandir todo", collapseAll: "Contraer todo" },
       sidebar: "Barra lateral",
       openMenu: "Abrir menú",
       closeMenu: "Cerrar menú",
@@ -554,6 +559,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       loggingOut: "Signing out…",
       loading: "Loading…",
       perPage: "Items per page",
+      tree: { expand: "Expand", collapse: "Collapse", expandAll: "Expand all", collapseAll: "Collapse all" },
       sidebar: "Sidebar",
       openMenu: "Open menu",
       closeMenu: "Close menu",
