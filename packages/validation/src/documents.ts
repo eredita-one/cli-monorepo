@@ -159,8 +159,6 @@ export type DocumentRule = {
   invalidConstraint: "isCpf" | "isCnpj" | "isCodiceFiscale" | "isPartitaIva" | "isPassportNumber";
   normalize(number: string): string | null;
   format(number: string): string;
-  /** O documento equivalente do outro país (CPF ↔ codice fiscale, CNPJ ↔ partita IVA). */
-  equivalent?: DocumentType;
 };
 
 /** Espelho do catálogo de documentos da API. */
@@ -174,7 +172,6 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentRule> = {
     invalidConstraint: "isCpf",
     normalize: normalizeCpf,
     format: formatCpf,
-    equivalent: "CODICE_FISCALE",
   },
   CNPJ: {
     personType: "LEGAL_ENTITY",
@@ -185,7 +182,6 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentRule> = {
     invalidConstraint: "isCnpj",
     normalize: normalizeCnpj,
     format: formatCnpj,
-    equivalent: "PARTITA_IVA",
   },
   CODICE_FISCALE: {
     personType: "NATURAL_PERSON",
@@ -196,7 +192,6 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentRule> = {
     invalidConstraint: "isCodiceFiscale",
     normalize: normalizeCodiceFiscale,
     format: (number) => number,
-    equivalent: "CPF",
   },
   PARTITA_IVA: {
     personType: "LEGAL_ENTITY",
@@ -207,7 +202,6 @@ export const DOCUMENT_CATALOG: Record<DocumentType, DocumentRule> = {
     invalidConstraint: "isPartitaIva",
     normalize: normalizePartitaIva,
     format: (number) => number,
-    equivalent: "CNPJ",
   },
   PASSPORT: {
     personType: "NATURAL_PERSON",

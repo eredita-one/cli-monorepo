@@ -172,7 +172,6 @@ export function CivilFields({ fields, t, locale, restricted }: WithLocale & { re
             label={t.fields.marriageCountry}
             t={t}
             locale={locale}
-            hint={t.hints.marriageCountry}
           />
         ) : null}
       </div>
@@ -183,7 +182,6 @@ export function CivilFields({ fields, t, locale, restricted }: WithLocale & { re
           t={t}
           options={optionsOf(PROPERTY_REGIMES, t.propertyRegimes)}
           emptyLabel={t.values.notInformed}
-          hint={t.hints.regimeNote}
         />
       ) : null}
     </div>
@@ -286,8 +284,6 @@ export function DocumentFields({
             <DateField field={fields.expiryDate!} label={t.fields.expiryDate} t={t} />
           </div>
         </div>
-      ) : rule ? (
-        <p className="text-xs text-ink-faint">{t.documentHints[type!]}</p>
       ) : null}
     </div>
   );

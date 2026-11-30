@@ -3,6 +3,7 @@ import { sharedMessages } from "@repo/i18n/messages";
 import { PageHeading } from "@repo/ui/dashboard/blocks";
 import { TableSkeleton } from "@repo/ui/dashboard/skeletons";
 import { buttonClass } from "@repo/ui/dashboard/styles";
+import { parsePageSize } from "@repo/ui/dashboard/table-kit";
 import { isCountryCode } from "@repo/validation/countries";
 import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
@@ -17,8 +18,6 @@ import { load } from "@/lib/server";
 import { type ClientFilters, ClientsBrowser } from "./clients-browser";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-
-const PAGE_SIZE = 25;
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).clients.title };
@@ -71,7 +70,7 @@ function parse(params: SearchParams) {
     country: isCountryCode(country) ? country : "",
     sort: one("sort") === "recent" ? "recent" : "name",
   };
-  return { page: Number.isFinite(page) && page > 1 ? page : 1, filters };
+  return { page: Number.isFinite(page) && page > 1 ? page : 1, size: parsePageSize(params.size), filters };
 }
 
 async function ClientsTable({
@@ -82,13 +81,13 @@ async function ClientsTable({
   searchParams: Promise<SearchParams>;
 }) {
   const [dict, user] = await Promise.all([getDictionary(), requireUser()]);
-  const { page: requested, filters } = parse(await searchParams);
+  const { page: requested, size, filters } = parse(await searchParams);
 
   const fetchPage = (page: number) =>
     load(() =>
       clientsApi.list({
         page,
-        pageSize: PAGE_SIZE,
+        pageSize: size,
         search: filters.q || undefined,
         type: filters.type || undefined,
         country: filters.country || undefined,
@@ -103,7 +102,7 @@ async function ClientsTable({
   let result = first.data;
   let page = requested;
   // Endereço com página além da última (ex.: depois de filtrar): mostra a última.
-  const last = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  const last = Math.max(1, Math.ceil(result.total / size));
   if (page > last) {
     page = last;
     const retry = await fetchPage(last);
@@ -116,7 +115,8 @@ async function ClientsTable({
       rows={result.items}
       total={result.total}
       page={page}
-      pageSize={PAGE_SIZE}
+      pageSize={size}
+      perPageLabel={sharedMessages[locale].shell.perPage}
       filters={filters}
       canCreate={canEditClients(user)}
       t={dict.clients}

@@ -8,6 +8,7 @@ import {
   FilterPanel,
   FilterSelect,
   IdentityCell,
+  parsePageSize,
   SearchField,
   TableEmpty,
   TableFooter,
@@ -38,7 +39,8 @@ type Filters = { q: string; status: Status; app: string; profile: string };
 type Sort = null | "recent" | "oldest";
 
 const EMPTY: Filters = { q: "", status: "", app: "", profile: "" };
-const PAGE_SIZE = 10;
+/** Padrão desta lista (a equipe é pequena); o seletor do rodapé muda (`?size=`). */
+const DEFAULT_SIZE = 10;
 
 /** Sem acento e em minúsculas: "joao" acha "João". */
 function normalize(text: string) {
@@ -75,7 +77,8 @@ function byLastLogin(order: Exclude<Sort, null>) {
 /**
  * Usuários da equipe, no mesmo card da "Carteira de clientes": busca, filtros num painel,
  * ordenação por último acesso e paginação. A API devolve todos de uma vez, então o filtro
- * é feito aqui. Busca e filtros ficam no endereço (`?q=&status=&app=&profile=`).
+ * é feito aqui. Busca, filtros e itens por página ficam no endereço
+ * (`?q=&status=&app=&profile=&size=`).
  */
 export function UsersBrowser({
   locale,
@@ -110,6 +113,7 @@ export function UsersBrowser({
     clearFilters: string;
     showing: string;
     page: string;
+    perPage: string;
     previous: string;
     next: string;
     noMatch: string;
@@ -132,16 +136,28 @@ export function UsersBrowser({
   );
   const [sort, setSort] = useState<Sort>(null);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(() => parsePageSize(params.get("size"), DEFAULT_SIZE));
+
+  /** Só o endereço muda (sem recarregar dados): o Next sincroniza com o histórico nativo. */
+  const writeUrl = (nextFilters: Filters, nextSize: number) => {
+    const query = new URLSearchParams(
+      Object.entries(nextFilters).filter(([, value]) => value !== ""),
+    );
+    if (nextSize !== DEFAULT_SIZE) query.set("size", String(nextSize));
+    window.history.replaceState(null, "", query.size ? `?${query}` : window.location.pathname);
+  };
 
   const update = (changes: Partial<Filters>) => {
     const next = { ...filters, ...changes };
     setFilters(next);
     setPage(0);
-    // Só o endereço muda (sem recarregar dados): o Next sincroniza com o histórico nativo.
-    const query = new URLSearchParams(
-      Object.entries(next).filter(([, value]) => value !== ""),
-    ).toString();
-    window.history.replaceState(null, "", query ? `?${query}` : window.location.pathname);
+    writeUrl(next, pageSize);
+  };
+
+  const changePageSize = (size: number) => {
+    setPageSize(size);
+    setPage(0);
+    writeUrl(filters, size);
   };
 
   // Perfis que aparecem na lista, por área (para o filtro de perfil).
@@ -163,11 +179,11 @@ export function UsersBrowser({
     return sort ? [...found].sort(byLastLogin(sort)) : found;
   }, [users, filters, term, sort]);
 
-  const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages - 1);
-  const visible = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-  const from = filtered.length ? current * PAGE_SIZE + 1 : 0;
-  const to = Math.min((current + 1) * PAGE_SIZE, filtered.length);
+  const visible = filtered.slice(current * pageSize, (current + 1) * pageSize);
+  const from = filtered.length ? current * pageSize + 1 : 0;
+  const to = Math.min((current + 1) * pageSize, filtered.length);
   const activeFilters = [filters.status, filters.app, filters.profile].filter(Boolean).length;
 
   const status = (user: UserRow) => (
@@ -382,6 +398,7 @@ export function UsersBrowser({
           next: labels.next,
         }}
         onPage={setPage}
+        pageSize={{ value: pageSize, label: labels.perPage, onChange: changePageSize }}
       />
     </SectionCard>
   );

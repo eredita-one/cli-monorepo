@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { countryOptions, COUNTRY_CODES, isCountryCode } from "./countries";
 import {
   availableDocumentTypes,
-  DOCUMENT_CATALOG,
   formatCnpj,
   formatCpf,
   normalizeCnpj,
@@ -123,13 +122,6 @@ describe("catálogo", () => {
     expect(availableDocumentTypes("NATURAL_PERSON", [], false)).toEqual([]);
     expect(availableDocumentTypes("LEGAL_ENTITY", [], false)).toEqual(["CNPJ", "PARTITA_IVA"]);
     expect(availableDocumentTypes("LEGAL_ENTITY", ["CNPJ", "PARTITA_IVA"], true)).toEqual([]);
-  });
-
-  it("liga os equivalentes do Brasil e da Itália", () => {
-    expect(DOCUMENT_CATALOG.CPF.equivalent).toBe("CODICE_FISCALE");
-    expect(DOCUMENT_CATALOG.CODICE_FISCALE.equivalent).toBe("CPF");
-    expect(DOCUMENT_CATALOG.CNPJ.equivalent).toBe("PARTITA_IVA");
-    expect(DOCUMENT_CATALOG.PARTITA_IVA.equivalent).toBe("CNPJ");
   });
 });
 

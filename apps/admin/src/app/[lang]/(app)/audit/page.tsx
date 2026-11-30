@@ -2,6 +2,7 @@ import type { StaffApp } from "@repo/auth/config";
 import type { Locale } from "@repo/i18n/config";
 import { sharedMessages } from "@repo/i18n/messages";
 import { PageHeading, Skeleton } from "@repo/ui/dashboard/blocks";
+import { parsePageSize } from "@repo/ui/dashboard/table-kit";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Notice } from "@/components/ui";
@@ -12,8 +13,6 @@ import { type AuditFilters, AuditBrowser, type AuditRow } from "./audit-browser"
 
 type Dictionary = Awaited<ReturnType<typeof getDictionary>>;
 type SearchParams = Record<string, string | string[] | undefined>;
-
-const PAGE_SIZE = 25;
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).audit.title };
@@ -50,7 +49,7 @@ function parse(params: SearchParams, eventTypes: readonly string[]) {
     to: DAY.test(one("to")) ? one("to") : "",
     order: one("order") === "asc" ? "asc" : "desc",
   };
-  return { page: Number.isFinite(page) && page > 1 ? page : 1, filters };
+  return { page: Number.isFinite(page) && page > 1 ? page : 1, size: parsePageSize(params.size), filters };
 }
 
 async function AuditTable({
@@ -63,13 +62,13 @@ async function AuditTable({
   const dict = await getDictionary();
   const t = dict.audit;
   const events: Record<string, string> = t.events;
-  const { page: requested, filters } = parse(await searchParams, Object.keys(events));
+  const { page: requested, size, filters } = parse(await searchParams, Object.keys(events));
 
   const fetchPage = (page: number) =>
     load(() =>
       adminApi.listAudit({
         page,
-        pageSize: PAGE_SIZE,
+        pageSize: size,
         order: filters.order,
         type: filters.type,
         personId: filters.person,
@@ -88,10 +87,10 @@ async function AuditTable({
     return <Notice>{dict.common.noPermission}</Notice>;
   }
 
-  let result = "data" in first ? first.data : { items: [], total: 0, page: 1, pageSize: PAGE_SIZE };
+  let result = "data" in first ? first.data : { items: [], total: 0, page: 1, pageSize: size };
   let page = requested;
   // Endereço com página além da última (ex.: depois de filtrar): mostra a última.
-  const last = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  const last = Math.max(1, Math.ceil(result.total / size));
   if (page > last) {
     page = last;
     const retry = await fetchPage(last);
@@ -129,7 +128,7 @@ async function AuditTable({
       rows={rows}
       total={result.total}
       page={page}
-      pageSize={PAGE_SIZE}
+      pageSize={size}
       filters={filters}
       eventOptions={Object.entries(events)
         .map(([value, label]) => ({ value, label }))
@@ -163,6 +162,7 @@ async function AuditTable({
         clearFilters: t.clearFilters,
         showing: t.showing,
         page: t.page,
+        perPage: sharedMessages[locale].shell.perPage,
         previous: t.previous,
         next: t.next,
         empty: t.empty,

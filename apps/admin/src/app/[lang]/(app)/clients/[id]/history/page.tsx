@@ -1,6 +1,7 @@
 import type { Locale } from "@repo/i18n/config";
 import { sharedMessages } from "@repo/i18n/messages";
 import { TableSkeleton } from "@repo/ui/dashboard/skeletons";
+import { parsePageSize } from "@repo/ui/dashboard/table-kit";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -14,8 +15,6 @@ import { load } from "@/lib/server";
 import { HistoryBrowser } from "./history-browser";
 
 type SearchParams = Record<string, string | string[] | undefined>;
-
-const PAGE_SIZE = 25;
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary();
@@ -35,7 +34,7 @@ export default async function ClientHistoryPage({
   );
 }
 
-/** Filtro e página vindos do endereço; valor estranho é ignorado (não vira erro da API). */
+/** Filtro, página e itens por página vindos do endereço; valor estranho é ignorado. */
 function parse(params: SearchParams) {
   const one = (key: string) => {
     const value = params[key];
@@ -45,6 +44,7 @@ function parse(params: SearchParams) {
   const category = one("category");
   return {
     page: Number.isFinite(page) && page > 1 ? page : 1,
+    size: parsePageSize(params.size),
     category: isHistoryCategory(category) ? category : "",
   } as const;
 }
@@ -69,7 +69,7 @@ async function ClientHistory({
 
   const fetchPage = (page: number) =>
     load(() =>
-      clientsApi.history(id, { page, pageSize: PAGE_SIZE, category: query.category || undefined }),
+      clientsApi.history(id, { page, pageSize: query.size, category: query.category || undefined }),
     );
   const first = await fetchPage(query.page);
   if ("error" in first) {
@@ -80,7 +80,7 @@ async function ClientHistory({
   let result = first.data;
   let page = query.page;
   // Página além da última (ex.: depois de filtrar): mostra a última.
-  const last = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
+  const last = Math.max(1, Math.ceil(result.total / query.size));
   if (page > last) {
     page = last;
     const retry = await fetchPage(last);
@@ -93,7 +93,8 @@ async function ClientHistory({
       entries={result.items}
       total={result.total}
       page={page}
-      pageSize={PAGE_SIZE}
+      pageSize={query.size}
+      perPageLabel={sharedMessages[locale].shell.perPage}
       category={query.category}
       systemLabel={dict.common.system}
       t={dict.clients}

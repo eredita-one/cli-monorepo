@@ -512,8 +512,6 @@
     },
     "hints": {
       "socialName": "Como a pessoa prefere ser chamada.",
-      "marriageCountry": "Define a lei do regime de bens (ex.: casou no Brasil, lei brasileira).",
-      "regimeNote": "A equivalência entre os regimes do Brasil e da Itália é aproximada; na escritura, quem confirma é o notário.",
       "restricted": "Dado sensível: você não tem permissão para ver nem alterar.",
       "noDocuments": "Nenhum documento cadastrado.",
       "noAddresses": "Nenhum endereço cadastrado.",
@@ -537,11 +535,11 @@
       "WIDOWED": "Viúvo(a)"
     },
     "propertyRegimes": {
-      "PARTIAL_COMMUNITY": "Comunhão parcial de bens (BR) · Comunione legale (IT)",
-      "UNIVERSAL_COMMUNITY": "Comunhão universal de bens (BR)",
-      "SEPARATION": "Separação total de bens (BR) · Separazione dei beni (IT)",
-      "MANDATORY_SEPARATION": "Separação obrigatória de bens (BR)",
-      "FINAL_PARTICIPATION": "Participação final nos aquestos (BR)",
+      "PARTIAL_COMMUNITY": "Comunhão parcial de bens",
+      "UNIVERSAL_COMMUNITY": "Comunhão universal de bens",
+      "SEPARATION": "Separação total de bens",
+      "MANDATORY_SEPARATION": "Separação obrigatória de bens",
+      "FINAL_PARTICIPATION": "Participação final nos aquestos",
       "OTHER": "Outro / a verificar"
     },
     "acquisitions": {
@@ -674,7 +672,7 @@
       "requiresUnion": "Só com casamento, união civil ou união estável.",
       "duplicate": "Repetido.",
       "alreadyPresent": "Já há um documento deste tipo.",
-      "fixedCountry": "Este documento é sempre do Brasil.",
+      "fixedCountry": "Este documento não aceita outro país emissor.",
       "notApplicable": "Não se aplica a este documento.",
       "expiryBeforeIssue": "A validade é anterior à emissão.",
       "notForPersonType": "Não se aplica a este tipo de cliente.",
@@ -701,9 +699,9 @@
     "upcoming": {
       "kicker": "Em desenvolvimento",
       "note": "Esta aba ainda está em desenvolvimento: as informações aparecem aqui quando o módulo estiver pronto.",
-      "properties": "Imóveis do cliente no Brasil e na Itália: dados do imóvel, catasto, valores de compra e de mercado, custos e aluguéis.",
+      "properties": "Imóveis do cliente: dados do imóvel, catasto, valores de compra e de mercado, custos e aluguéis.",
       "services": "Serviços contratados pelo cliente (consultoria, gestão, relocation), com valores, pagamentos e situação.",
-      "fiscal": "Obrigações fiscais do cliente na Itália e no Brasil (IMU, declarações, F24), em conjunto com o commercialista.",
+      "fiscal": "Obrigações fiscais do cliente (IMU, declarações, F24), em conjunto com o commercialista.",
       "journey": "Jornada de relocation: as etapas do contrato à residência (codice fiscale, visto ou cidadania, documentos, moradia, chegada)."
     },
     "history": {
@@ -719,6 +717,12 @@
       "empty": "Nenhum evento registrado ainda.",
       "emptyFiltered": "Nenhum evento deste tipo.",
       "unknownActor": "Usuário removido",
+      "by": "Por",
+      "columns": {
+        "event": "Evento",
+        "author": "Autor",
+        "date": "Data"
+      },
       "showing": "Exibindo {from}–{to} de {total} eventos",
       "page": "Página {page} de {pages}",
       "previous": "Página anterior",
@@ -749,13 +753,6 @@
         "unknown": "Evento registrado: {type}"
       }
     },
-    "documentHints": {
-      "CPF": "Brasil. Na Itália, o equivalente é o codice fiscale.",
-      "CNPJ": "Brasil. Na Itália, o equivalente é a partita IVA.",
-      "CODICE_FISCALE": "Itália. É o equivalente italiano do CPF.",
-      "PARTITA_IVA": "Itália. É o equivalente italiano do CNPJ.",
-      "PASSPORT": "Pode haver mais de um (ex.: dupla cidadania)."
-    },
     "attachments": {
       "intro": "Repositório de arquivos pessoais do cliente: cada documento com um ou mais arquivos (PDF, JPG ou PNG, até 10 MB cada).",
       "filter": "Grupo",
@@ -772,9 +769,8 @@
       "kinds": {
         "PASSPORT": "Passaporte",
         "CODICE_FISCALE": "Codice fiscale",
-        "ID_CARD": "Documento de identidade (RG / carta d’identità)",
-        "ITALIAN_BIRTH_CERTIFICATE": "Certidão de nascimento italiana",
-        "BRAZILIAN_BIRTH_CERTIFICATE": "Certidão de nascimento brasileira",
+        "ID_CARD": "Documento de identidade",
+        "BIRTH_CERTIFICATE": "Certidão de nascimento",
         "MARRIAGE_CERTIFICATE": "Certidão de casamento",
         "PROOF_OF_RESIDENCE": "Comprovante de residência",
         "PROOF_OF_INCOME": "Comprovante de renda",

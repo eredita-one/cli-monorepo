@@ -72,6 +72,8 @@ type SharedMessages = {
     logout: string;
     loggingOut: string;
     loading: string;
+    /** Seletor de itens por página no rodapé das listas. */
+    perPage: string;
     sidebar: string;
     openMenu: string;
     closeMenu: string;
@@ -194,6 +196,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       logout: "Esci",
       loggingOut: "Uscita…",
       loading: "Caricamento…",
+      perPage: "Elementi per pagina",
       sidebar: "Barra laterale",
       openMenu: "Apri il menu",
       closeMenu: "Chiudi il menu",
@@ -312,6 +315,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       logout: "Sair",
       loggingOut: "Saindo…",
       loading: "Carregando…",
+      perPage: "Itens por página",
       sidebar: "Barra lateral",
       openMenu: "Abrir menu",
       closeMenu: "Fechar menu",
@@ -430,6 +434,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       logout: "Salir",
       loggingOut: "Saliendo…",
       loading: "Cargando…",
+      perPage: "Elementos por página",
       sidebar: "Barra lateral",
       openMenu: "Abrir menú",
       closeMenu: "Cerrar menú",
@@ -548,6 +553,7 @@ export const sharedMessages: Record<Locale, SharedMessages> = {
       logout: "Sign out",
       loggingOut: "Signing out…",
       loading: "Loading…",
+      perPage: "Items per page",
       sidebar: "Sidebar",
       openMenu: "Open menu",
       closeMenu: "Close menu",

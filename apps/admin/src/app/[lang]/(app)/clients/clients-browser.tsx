@@ -4,6 +4,7 @@ import { format } from "@repo/i18n/format";
 import { initialsOf, SectionCard } from "@repo/ui/dashboard/blocks";
 import { buttonClass, tableClass } from "@repo/ui/dashboard/styles";
 import {
+  DEFAULT_PAGE_SIZE,
   FilterPanel,
   FilterSelect,
   IdentityCell,
@@ -39,6 +40,7 @@ export function ClientsBrowser({
   total,
   page,
   pageSize,
+  perPageLabel,
   filters,
   canCreate,
   t,
@@ -48,6 +50,7 @@ export function ClientsBrowser({
   total: number;
   page: number;
   pageSize: number;
+  perPageLabel: string;
   filters: ClientFilters;
   canCreate: boolean;
   t: ClientsText;
@@ -60,14 +63,15 @@ export function ClientsBrowser({
   const countries = useMemo(() => countryOptions(locale), [locale]);
   const l = t.list;
 
-  /** Filtro novo volta à página 1; trocar de página entra no histórico. */
-  function navigate(changes: Partial<ClientFilters> & { page?: number }) {
-    const next = { ...filters, page: 1, ...changes };
+  /** Filtro novo ou outros itens por página voltam à página 1; trocar de página entra no histórico. */
+  function navigate(changes: Partial<ClientFilters> & { page?: number; size?: number }) {
+    const next = { ...filters, page: 1, size: pageSize, ...changes };
     const params = new URLSearchParams();
     if (next.q) params.set("q", next.q);
     if (next.type) params.set("type", next.type);
     if (next.country) params.set("country", next.country);
     if (next.sort === "recent") params.set("sort", "recent");
+    if (next.size !== DEFAULT_PAGE_SIZE) params.set("size", String(next.size));
     if (next.page > 1) params.set("page", String(next.page));
     const url = params.size > 0 ? `${pathname}?${params}` : pathname;
     startTransition(() => {
@@ -263,6 +267,7 @@ export function ClientsBrowser({
         pages={pages}
         labels={{ page: format(l.page, { page, pages }), previous: l.previous, next: l.next }}
         onPage={(index) => navigate({ page: index + 1 })}
+        pageSize={{ value: pageSize, label: perPageLabel, onChange: (size) => navigate({ size }) }}
       />
     </SectionCard>
   );

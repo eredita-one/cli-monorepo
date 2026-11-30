@@ -94,6 +94,7 @@ async function UsersTable({ locale }: { locale: Locale }) {
         clearFilters: t.clearFilters,
         showing: t.showing,
         page: t.page,
+        perPage: sharedMessages[locale].shell.perPage,
         previous: t.previous,
         next: t.next,
         noMatch: t.noMatch,

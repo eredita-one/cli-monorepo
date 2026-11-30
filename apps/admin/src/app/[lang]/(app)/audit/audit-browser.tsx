@@ -4,6 +4,7 @@ import { format } from "@repo/i18n/format";
 import { initialsOf, SectionCard } from "@repo/ui/dashboard/blocks";
 import { buttonClass, tableClass } from "@repo/ui/dashboard/styles";
 import {
+  DEFAULT_PAGE_SIZE,
   FilterDate,
   FilterPanel,
   FilterSelect,
@@ -89,6 +90,7 @@ export function AuditBrowser({
     clearFilters: string;
     showing: string;
     page: string;
+    perPage: string;
     previous: string;
     next: string;
     empty: string;
@@ -104,9 +106,12 @@ export function AuditBrowser({
     () => !!(filters.type || filters.person || filters.from || filters.to),
   );
 
-  /** Filtro novo volta à página 1; trocar de página entra no histórico (o "voltar" funciona). */
-  function navigate(changes: Partial<AuditFilters> & { page?: number }) {
-    const next = { ...filters, page: 1, ...changes };
+  /**
+   * Filtro novo ou outros itens por página voltam à página 1; trocar de página entra no
+   * histórico (o "voltar" funciona).
+   */
+  function navigate(changes: Partial<AuditFilters> & { page?: number; size?: number }) {
+    const next = { ...filters, page: 1, size: pageSize, ...changes };
     const params = new URLSearchParams();
     if (next.q) params.set("q", next.q);
     if (next.type) params.set("type", next.type);
@@ -114,6 +119,7 @@ export function AuditBrowser({
     if (next.from) params.set("from", next.from);
     if (next.to) params.set("to", next.to);
     if (next.order === "asc") params.set("order", "asc");
+    if (next.size !== DEFAULT_PAGE_SIZE) params.set("size", String(next.size));
     if (next.page > 1) params.set("page", String(next.page));
     const url = params.size > 0 ? `${pathname}?${params}` : pathname;
     startTransition(() => {
@@ -334,6 +340,7 @@ export function AuditBrowser({
           next: labels.next,
         }}
         onPage={(index) => navigate({ page: index + 1 })}
+        pageSize={{ value: pageSize, label: labels.perPage, onChange: (size) => navigate({ size }) }}
       />
     </SectionCard>
   );

@@ -178,13 +178,31 @@ export function TableEmpty({
   );
 }
 
-/** Rodapé: "Exibindo 1–4 de 7" e a paginação. */
+/** Opções do seletor "Itens por página" das listas. */
+export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
+/** Padrão das listas paginadas pela API (o mesmo padrão da API). */
+export const DEFAULT_PAGE_SIZE = 25;
+
+/**
+ * Itens por página vindos do endereço (`?size=`). Só aceita as opções do seletor; qualquer
+ * outro valor vira o padrão da lista (não chega à API).
+ */
+export function parsePageSize(
+  value: string | string[] | null | undefined,
+  fallback: number = DEFAULT_PAGE_SIZE,
+): number {
+  const size = Number(Array.isArray(value) ? value[0] : value);
+  return (PAGE_SIZE_OPTIONS as readonly number[]).includes(size) ? size : fallback;
+}
+
+/** Rodapé: "Exibindo 1–4 de 7", itens por página (opcional) e a paginação. */
 export function TableFooter({
   summary,
   page,
   pages,
   labels,
   onPage,
+  pageSize,
 }: {
   summary: ReactNode;
   /** Começa em 0. */
@@ -192,30 +210,50 @@ export function TableFooter({
   pages: number;
   labels: { page: string; previous: string; next: string };
   onPage: (page: number) => void;
+  /** Seletor de itens por página; trocar volta para a primeira página (quem usa decide). */
+  pageSize?: { value: number; label: string; onChange: (size: number) => void };
 }) {
   return (
     <div className="flex min-h-12 flex-col gap-2 py-2.5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">
       <span>{summary}</span>
-      <div className="flex items-center gap-2 self-end sm:self-auto">
-        <button
-          type="button"
-          aria-label={labels.previous}
-          disabled={page === 0}
-          onClick={() => onPage(Math.max(0, page - 1))}
-          className={buttonClass("outline", "icon")}
-        >
-          <ChevronLeft aria-hidden />
-        </button>
-        <span>{labels.page}</span>
-        <button
-          type="button"
-          aria-label={labels.next}
-          disabled={page + 1 >= pages}
-          onClick={() => onPage(Math.min(pages - 1, page + 1))}
-          className={buttonClass("outline", "icon")}
-        >
-          <ChevronRight aria-hidden />
-        </button>
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 self-end sm:self-auto">
+        {pageSize ? (
+          <label className="flex items-center gap-2">
+            <span className="whitespace-nowrap">{pageSize.label}</span>
+            <select
+              value={pageSize.value}
+              onChange={(event) => pageSize.onChange(Number(event.target.value))}
+              className="h-8 rounded-lg border border-line bg-white px-2 text-[13px] text-ink shadow-xs focus:border-brand-600 focus:ring-3 focus:ring-brand-600/10 focus:outline-none"
+            >
+              {PAGE_SIZE_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label={labels.previous}
+            disabled={page === 0}
+            onClick={() => onPage(Math.max(0, page - 1))}
+            className={buttonClass("outline", "icon")}
+          >
+            <ChevronLeft aria-hidden />
+          </button>
+          <span>{labels.page}</span>
+          <button
+            type="button"
+            aria-label={labels.next}
+            disabled={page + 1 >= pages}
+            onClick={() => onPage(Math.min(pages - 1, page + 1))}
+            className={buttonClass("outline", "icon")}
+          >
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
       </div>
     </div>
   );

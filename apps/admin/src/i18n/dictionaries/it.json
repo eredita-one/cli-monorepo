@@ -512,8 +512,6 @@
     },
     "hints": {
       "socialName": "Come la persona preferisce essere chiamata.",
-      "marriageCountry": "Indica la legge del regime patrimoniale (es.: matrimonio in Brasile, legge brasiliana).",
-      "regimeNote": "L'equivalenza tra i regimi brasiliani e italiani è approssimativa; nell'atto la conferma è del notaio.",
       "restricted": "Dato sensibile: non hai il permesso di vederlo né di modificarlo.",
       "noDocuments": "Nessun documento registrato.",
       "noAddresses": "Nessun indirizzo registrato.",
@@ -537,11 +535,11 @@
       "WIDOWED": "Vedovo/a"
     },
     "propertyRegimes": {
-      "PARTIAL_COMMUNITY": "Comunione legale dei beni (IT) · Comunhão parcial (BR)",
-      "UNIVERSAL_COMMUNITY": "Comunione universale (BR: comunhão universal)",
-      "SEPARATION": "Separazione dei beni (IT) · Separação total (BR)",
-      "MANDATORY_SEPARATION": "Separazione obbligatoria (BR: separação obrigatória)",
-      "FINAL_PARTICIPATION": "Partecipazione finale agli acquisti (BR: participação final nos aquestos)",
+      "PARTIAL_COMMUNITY": "Comunione legale dei beni",
+      "UNIVERSAL_COMMUNITY": "Comunione universale dei beni",
+      "SEPARATION": "Separazione dei beni",
+      "MANDATORY_SEPARATION": "Separazione obbligatoria dei beni",
+      "FINAL_PARTICIPATION": "Partecipazione finale agli acquisti",
       "OTHER": "Altro / da verificare"
     },
     "acquisitions": {
@@ -674,7 +672,7 @@
       "requiresUnion": "Solo con matrimonio, unione civile o convivenza di fatto.",
       "duplicate": "Ripetuto.",
       "alreadyPresent": "C'è già un documento di questo tipo.",
-      "fixedCountry": "Questo documento è sempre del Brasile.",
+      "fixedCountry": "Questo documento non ammette un altro paese di rilascio.",
       "notApplicable": "Non si applica a questo documento.",
       "expiryBeforeIssue": "La scadenza è anteriore al rilascio.",
       "notForPersonType": "Non si applica a questo tipo di cliente.",
@@ -701,9 +699,9 @@
     "upcoming": {
       "kicker": "In sviluppo",
       "note": "Questa scheda è ancora in sviluppo: le informazioni compariranno qui quando il modulo sarà pronto.",
-      "properties": "Immobili del cliente in Brasile e in Italia: dati dell’immobile, catasto, valori di acquisto e di mercato, costi e affitti.",
+      "properties": "Immobili del cliente: dati dell’immobile, catasto, valori di acquisto e di mercato, costi e affitti.",
       "services": "Servizi acquistati dal cliente (consulenza, gestione, relocation), con importi, pagamenti e stato.",
-      "fiscal": "Adempimenti fiscali del cliente in Italia e in Brasile (IMU, dichiarazioni, F24), insieme al commercialista.",
+      "fiscal": "Adempimenti fiscali del cliente (IMU, dichiarazioni, F24), insieme al commercialista.",
       "journey": "Percorso di relocation: le tappe dal contratto alla residenza (codice fiscale, visto o cittadinanza, documenti, casa, arrivo)."
     },
     "history": {
@@ -719,6 +717,12 @@
       "empty": "Nessun evento registrato finora.",
       "emptyFiltered": "Nessun evento di questo tipo.",
       "unknownActor": "Utente rimosso",
+      "by": "Da",
+      "columns": {
+        "event": "Evento",
+        "author": "Autore",
+        "date": "Data"
+      },
       "showing": "Eventi {from}–{to} di {total}",
       "page": "Pagina {page} di {pages}",
       "previous": "Pagina precedente",
@@ -749,13 +753,6 @@
         "unknown": "Evento registrato: {type}"
       }
     },
-    "documentHints": {
-      "CPF": "Brasile. In Italia l'equivalente è il codice fiscale.",
-      "CNPJ": "Brasile. In Italia l'equivalente è la partita IVA.",
-      "CODICE_FISCALE": "Italia. Equivale al CPF brasiliano.",
-      "PARTITA_IVA": "Italia. Equivale al CNPJ brasiliano.",
-      "PASSPORT": "Possono essercene più di uno (es. doppia cittadinanza)."
-    },
     "attachments": {
       "intro": "Archivio dei file personali del cliente: ogni documento con uno o più file (PDF, JPG o PNG, fino a 10 MB ciascuno).",
       "filter": "Gruppo",
@@ -772,9 +769,8 @@
       "kinds": {
         "PASSPORT": "Passaporto",
         "CODICE_FISCALE": "Codice fiscale",
-        "ID_CARD": "Documento d’identità (carta d’identità / RG)",
-        "ITALIAN_BIRTH_CERTIFICATE": "Atto di nascita italiano",
-        "BRAZILIAN_BIRTH_CERTIFICATE": "Atto di nascita brasiliano",
+        "ID_CARD": "Documento d’identità",
+        "BIRTH_CERTIFICATE": "Atto di nascita",
         "MARRIAGE_CERTIFICATE": "Atto di matrimonio",
         "PROOF_OF_RESIDENCE": "Prova di residenza",
         "PROOF_OF_INCOME": "Prova di reddito",

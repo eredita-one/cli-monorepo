@@ -512,8 +512,6 @@
     },
     "hints": {
       "socialName": "How the person prefers to be called.",
-      "marriageCountry": "Sets the law of the property regime (e.g. married in Brazil, Brazilian law).",
-      "regimeNote": "The match between Brazilian and Italian regimes is approximate; for the deed, the notary confirms it.",
       "restricted": "Sensitive data: you are not allowed to view or change it.",
       "noDocuments": "No documents registered.",
       "noAddresses": "No addresses registered.",
@@ -537,11 +535,11 @@
       "WIDOWED": "Widowed"
     },
     "propertyRegimes": {
-      "PARTIAL_COMMUNITY": "Partial community of property (BR: comunhão parcial · IT: comunione legale)",
-      "UNIVERSAL_COMMUNITY": "Universal community of property (BR: comunhão universal)",
-      "SEPARATION": "Separation of property (BR: separação total · IT: separazione dei beni)",
-      "MANDATORY_SEPARATION": "Mandatory separation of property (BR: separação obrigatória)",
-      "FINAL_PARTICIPATION": "Final participation in acquisitions (BR: participação final nos aquestos)",
+      "PARTIAL_COMMUNITY": "Partial community of property",
+      "UNIVERSAL_COMMUNITY": "Universal community of property",
+      "SEPARATION": "Separation of property",
+      "MANDATORY_SEPARATION": "Mandatory separation of property",
+      "FINAL_PARTICIPATION": "Final participation in acquisitions",
       "OTHER": "Other / to be confirmed"
     },
     "acquisitions": {
@@ -674,7 +672,7 @@
       "requiresUnion": "Only with marriage, civil union or stable union.",
       "duplicate": "Repeated.",
       "alreadyPresent": "There is already a document of this type.",
-      "fixedCountry": "This document is always Brazilian.",
+      "fixedCountry": "This document does not accept another issuing country.",
       "notApplicable": "Does not apply to this document.",
       "expiryBeforeIssue": "The expiry date is before the issue date.",
       "notForPersonType": "Does not apply to this type of client.",
@@ -701,9 +699,9 @@
     "upcoming": {
       "kicker": "In development",
       "note": "This tab is still in development: the information will appear here once the module is ready.",
-      "properties": "The client's properties in Brazil and Italy: property details, cadastre, purchase and market values, costs and rents.",
+      "properties": "The client’s properties: property details, cadastre, purchase and market values, costs and rents.",
       "services": "Services hired by the client (advisory, management, relocation), with amounts, payments and status.",
-      "fiscal": "The client's tax obligations in Italy and Brazil (IMU, returns, F24), together with the commercialista.",
+      "fiscal": "The client’s tax obligations (IMU, returns, F24), together with the commercialista.",
       "journey": "Relocation journey: the steps from contract to residence (codice fiscale, visa or citizenship, documents, housing, arrival)."
     },
     "history": {
@@ -719,6 +717,12 @@
       "empty": "No events recorded yet.",
       "emptyFiltered": "No events of this type.",
       "unknownActor": "Removed user",
+      "by": "By",
+      "columns": {
+        "event": "Event",
+        "author": "Author",
+        "date": "Date"
+      },
       "showing": "Showing {from}–{to} of {total} events",
       "page": "Page {page} of {pages}",
       "previous": "Previous page",
@@ -749,13 +753,6 @@
         "unknown": "Event recorded: {type}"
       }
     },
-    "documentHints": {
-      "CPF": "Brazil. The Italian equivalent is the codice fiscale.",
-      "CNPJ": "Brazil. The Italian equivalent is the partita IVA.",
-      "CODICE_FISCALE": "Italy. The Italian equivalent of the Brazilian CPF.",
-      "PARTITA_IVA": "Italy. The Italian equivalent of the Brazilian CNPJ.",
-      "PASSPORT": "There may be more than one (e.g. dual citizenship)."
-    },
     "attachments": {
       "intro": "The client’s personal file repository: each document with one or more files (PDF, JPG or PNG, up to 10 MB each).",
       "filter": "Group",
@@ -772,9 +769,8 @@
       "kinds": {
         "PASSPORT": "Passport",
         "CODICE_FISCALE": "Codice fiscale",
-        "ID_CARD": "Identity card (RG / carta d’identità)",
-        "ITALIAN_BIRTH_CERTIFICATE": "Italian birth certificate",
-        "BRAZILIAN_BIRTH_CERTIFICATE": "Brazilian birth certificate",
+        "ID_CARD": "Identity card",
+        "BIRTH_CERTIFICATE": "Birth certificate",
         "MARRIAGE_CERTIFICATE": "Marriage certificate",
         "PROOF_OF_RESIDENCE": "Proof of residence",
         "PROOF_OF_INCOME": "Proof of income",
