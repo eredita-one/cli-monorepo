@@ -22,7 +22,6 @@ export default async function NewClientPage() {
         kicker={dict.menu.groups.relationship}
         title={dict.clients.new}
         description={dict.clients.newIntro}
-        back={{ href: `/${locale}/clients`, label: dict.clients.title }}
       />
       <Suspense fallback={<FormSkeleton label={sharedMessages[locale].shell.loading} />}>
         <NewClient locale={locale} />

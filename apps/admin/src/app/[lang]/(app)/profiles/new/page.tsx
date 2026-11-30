@@ -23,10 +23,7 @@ export default async function NewProfilePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={dict.profiles.new}
-        back={{ href: `/${locale}/profiles`, label: dict.profiles.title }}
-      />
+      <PageHeader title={dict.profiles.new} />
       <Suspense fallback={<Skeleton lines={6} label={sharedMessages[locale].shell.loading} />}>
         <NewProfile locale={locale} />
       </Suspense>

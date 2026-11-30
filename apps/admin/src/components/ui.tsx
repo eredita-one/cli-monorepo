@@ -1,6 +1,5 @@
 import { Kicker } from "@repo/ui/dashboard/blocks";
 import { buttonClass as dashboardButton, inputClass as dashboardInput, tableClass as dashboardTable } from "@repo/ui/dashboard/styles";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 // Peças visuais das telas do admin, no padrão do painel (@repo/ui/dashboard).
@@ -15,26 +14,20 @@ export const buttonClass = {
 
 export const inputClass = dashboardInput;
 
+/** Título da página. Sem link de "voltar": a navegação é pelo menu (decisão de 30/11). */
 export function PageHeader({
   title,
   kicker,
   description,
-  back,
   actions,
 }: {
   title: string;
   kicker?: string;
   description?: ReactNode;
-  back?: { href: string; label: string };
   actions?: ReactNode;
 }) {
   return (
     <div className="space-y-2">
-      {back ? (
-        <Link href={back.href} className="text-[13px] font-medium text-brand-700 hover:underline">
-          ← {back.label}
-        </Link>
-      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           {kicker ? <Kicker>{kicker}</Kicker> : null}

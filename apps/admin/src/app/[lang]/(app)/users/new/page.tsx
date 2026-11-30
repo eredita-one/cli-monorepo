@@ -30,7 +30,6 @@ export default async function NewUserPage() {
       <PageHeader
         title={dict.users.new}
         description={dict.users.newDescription}
-        back={{ href: `/${locale}/users`, label: dict.users.title }}
       />
       <Suspense fallback={<Skeleton lines={6} label={sharedMessages[locale].shell.loading} />}>
         <NewUserForm locale={locale} />

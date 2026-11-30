@@ -48,14 +48,13 @@ async function UserDetail({
   const actor = await requireUser();
   const dict = await getDictionary();
   const t = dict.users;
-  const back = { href: `/${locale}/users`, label: t.title };
   const messages = { errors: dict.errors, permissionLabels: dict.permissions };
 
   const result = await load(() => adminApi.getUser(id));
   if ("error" in result) {
     return (
       <div className="space-y-6">
-        <PageHeader title={t.title} back={back} />
+        <PageHeader title={t.title} />
         <Notice>{result.error === "forbidden" ? dict.common.noPermission : t.notFound}</Notice>
       </div>
     );
@@ -71,7 +70,6 @@ async function UserDetail({
     <div className="space-y-6">
       <PageHeader
         title={user.name}
-        back={back}
         description={
           <div className="flex flex-wrap items-center gap-2">
             <span>{user.email}</span>

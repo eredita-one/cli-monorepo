@@ -47,7 +47,6 @@ async function ProfileDetail({
   const actor = await requireUser();
   const dict = await getDictionary();
   const t = dict.profiles;
-  const back = { href: `/${locale}/profiles`, label: t.title };
   const messages = { errors: dict.errors, permissionLabels: dict.permissions };
 
   // A API não tem GET por id: a lista já traz tudo (inclusive quantos usuários têm o perfil).
@@ -58,7 +57,7 @@ async function ProfileDetail({
   if ("error" in profiles || "error" in permissions) {
     return (
       <div className="space-y-6">
-        <PageHeader title={t.editTitle} back={back} />
+        <PageHeader title={t.editTitle} />
         <Notice>{dict.common.noPermission}</Notice>
       </div>
     );
@@ -67,7 +66,7 @@ async function ProfileDetail({
   if (!profile) {
     return (
       <div className="space-y-6">
-        <PageHeader title={t.editTitle} back={back} />
+        <PageHeader title={t.editTitle} />
         <Notice>{t.notFound}</Notice>
       </div>
     );
@@ -81,7 +80,6 @@ async function ProfileDetail({
     <div className="space-y-6">
       <PageHeader
         title={profile.name}
-        back={back}
         description={
           <div className="flex flex-wrap items-center gap-2">
             <span>{dict.common.apps[profile.app]}</span>

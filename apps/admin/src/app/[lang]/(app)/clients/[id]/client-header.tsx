@@ -2,7 +2,6 @@ import { format } from "@repo/i18n/format";
 import { initialsOf, Kicker } from "@repo/ui/dashboard/blocks";
 import { formatPhone } from "@repo/validation/phones";
 import { Lock, Mail, Phone, ShieldAlert } from "lucide-react";
-import Link from "next/link";
 import type { Client } from "@/lib/clients-api";
 import { formatDate } from "../_components/format";
 import type { ClientsText } from "../_components/types";
@@ -22,10 +21,7 @@ export function ClientHeader({ client, locale, t }: { client: Client; locale: st
     : client.tradeName;
 
   return (
-    <header className="space-y-3">
-      <Link href={`/${locale}/clients`} className="text-[13px] font-medium text-brand-700 hover:underline">
-        ← {t.title}
-      </Link>
+    <header>
       <div className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5 sm:flex-row sm:items-center">
         <span
           aria-hidden

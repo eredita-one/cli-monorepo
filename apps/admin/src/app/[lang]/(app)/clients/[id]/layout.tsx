@@ -59,7 +59,6 @@ async function ClientFrame({ locale, params }: { locale: Locale; params: Promise
 function HeaderSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="animate-pulse space-y-4">
-      <span className="block h-3.5 w-20 rounded bg-line" />
       <div className="flex items-center gap-4 rounded-xl border border-line bg-white p-5">
         <span className="size-14 rounded-xl bg-line" />
         <span className="flex flex-1 flex-col gap-2">
