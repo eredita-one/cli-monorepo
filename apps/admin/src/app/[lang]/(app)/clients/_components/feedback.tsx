@@ -15,7 +15,9 @@ export function apiErrorMessage(errors: ErrorsText, code: string, details?: unkn
         typeof entry[1] === "string" || typeof entry[1] === "number",
     ),
   );
-  return format(messages[code] ?? errors.UNKNOWN, values);
+  // `PARTY_RELATIONSHIP_LIMIT` tem um texto para cada `details.reason` (`parents`, `currentUnion`).
+  const reason = typeof values.reason === "string" ? `${code}_${values.reason}` : code;
+  return format(messages[reason] ?? messages[code] ?? errors.UNKNOWN, values);
 }
 
 type FeedbackOptions = { okMessage?: string; onOk?: () => void; errors: ErrorsText };

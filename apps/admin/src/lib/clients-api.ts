@@ -8,6 +8,7 @@ import type {
   Sex,
 } from "@repo/validation/clients";
 import type { DocumentFileContentType, PartyDocumentType } from "@repo/validation/party-documents";
+import type { PartyRelationshipType, PropertyRegime, Relation, UnionType } from "@repo/validation/relationships";
 import type { PersonType, TaxIdentifierType } from "@repo/validation/tax-identifiers";
 import { AUTH } from "@/auth-config";
 import type { AuditCategory } from "./audit-categories";
@@ -218,6 +219,60 @@ export type PossibleDuplicate = {
   clientId: string | null;
 };
 
+/** Dados de uma relação (`null` = não informado; `endDate` nulo = vigente). */
+export type RelationshipDetails = {
+  startDate: string | null;
+  endDate: string | null;
+  unionType: UnionType | null;
+  propertyRegime: PropertyRegime | null;
+  /** País de registro da união (ISO-2). */
+  country: string | null;
+  /** Escopo da representação. */
+  description: string | null;
+};
+
+/** A pessoa do outro lado da relação. */
+export type RelationshipParty = { id: string; type: PersonType; name: string; birthDate: string | null };
+
+/** Relação do cliente (`GET /:id/relationships`); `relation` é o que a outra parte é para o cliente. */
+export type Relationship = {
+  id: string;
+  type: PartyRelationshipType;
+  relation: Relation;
+  details: RelationshipDetails;
+  /** Sem data de fim (parentesco é sempre vigente). */
+  current: boolean;
+  party: RelationshipParty;
+  /** A pessoa vinculada também é cliente (nunca vêm dados comerciais). */
+  client: { id: string; number: string; status: ClientStatus } | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Pessoa vinculada aberta pela relação (`GET …/:relationshipId/party`): a ficha sem os dados do cliente. */
+export type RelatedParty = Omit<Client, "id" | "number" | "status" | "consultant" | "commercial"> & {
+  relationship: Relationship;
+};
+
+/** Resposta das gravações do perfil: a ficha do cliente ou a da pessoa vinculada. */
+export type PartyResponse = Client | RelatedParty;
+
+/** Pessoa nova criada junto com a relação: ficha, cidadanias e números fiscais (sem endereços). */
+export type NewRelatedPartyBody = Partial<ClientProfile> & {
+  type: PersonType;
+  citizenships?: ClientCitizenship[];
+  taxIdentifiers?: NewTaxIdentifier[];
+  confirmPossibleDuplicate?: boolean;
+};
+
+/** Dados da relação; no PATCH, ausente não muda e `null` limpa. */
+export type RelationshipChanges = { [Field in keyof RelationshipDetails]?: RelationshipDetails[Field] | null };
+
+export type AddRelationshipBody = { relation: Relation; details?: RelationshipChanges } & (
+  | { partyId: string; newParty?: undefined }
+  | { newParty: NewRelatedPartyBody; partyId?: undefined }
+);
+
 /**
  * Um evento do histórico do cliente. `data` depende do `type` (veja o Swagger); os dados
  * sensíveis já vêm mascarados pela API ("•••", números de CPF/passaporte mascarados).
@@ -298,6 +353,12 @@ export type UploadedFile = { uploadKey: string; fileName: string };
 
 export type FileDisposition = "inline" | "attachment";
 
+/**
+ * De quem são os dados da ficha (perfil, números fiscais, endereços, documentos): do cliente
+ * ou da pessoa vinculada a ele por uma relação. As rotas são as mesmas, sob prefixos diferentes.
+ */
+export type PartySubject = { clientId: string; relationshipId?: string };
+
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 function queryString(query: Record<string, string | number | undefined>) {
@@ -313,6 +374,12 @@ const api = <T>(path: string, method: Method = "GET", body?: unknown) =>
 
 /** Ids vêm da URL: codificados para não virarem outro caminho da API. */
 const id = encodeURIComponent;
+
+/** Prefixo das rotas do sujeito: `/:id` (cliente) ou `/:id/relationships/:relationshipId/party` (pessoa vinculada). */
+const subjectPath = ({ clientId, relationshipId }: PartySubject) =>
+  relationshipId
+    ? `/admin/clients/${id(clientId)}/relationships/${id(relationshipId)}/party`
+    : `/admin/clients/${id(clientId)}`;
 
 export const clientsApi = {
   list: (query: ClientListQuery) => api<ClientPage>(`/admin/clients${queryString(query)}`),
@@ -336,50 +403,64 @@ export const clientsApi = {
     api<Client>(`/admin/clients/${id(clientId)}/consultant`, "PUT", { consultantId }),
   updateCommercial: (clientId: string, body: CommercialChanges) =>
     api<Client>(`/admin/clients/${id(clientId)}/commercial`, "PATCH", body),
-  update: (clientId: string, body: UpdateClientBody) =>
-    api<Client>(`/admin/clients/${id(clientId)}`, "PATCH", body),
+  update: (subject: PartySubject, body: UpdateClientBody) =>
+    api<PartyResponse>(subjectPath(subject), "PATCH", body),
 
-  addTaxIdentifier: (clientId: string, body: NewTaxIdentifier) =>
-    api<Client>(`/admin/clients/${id(clientId)}/tax-identifiers`, "POST", body),
-  updateTaxIdentifier: (clientId: string, taxIdentifierId: string, body: { value: string }) =>
-    api<Client>(`/admin/clients/${id(clientId)}/tax-identifiers/${id(taxIdentifierId)}`, "PATCH", body),
-  removeTaxIdentifier: (clientId: string, taxIdentifierId: string) =>
-    api<Client>(`/admin/clients/${id(clientId)}/tax-identifiers/${id(taxIdentifierId)}`, "DELETE"),
+  addTaxIdentifier: (subject: PartySubject, body: NewTaxIdentifier) =>
+    api<PartyResponse>(`${subjectPath(subject)}/tax-identifiers`, "POST", body),
+  updateTaxIdentifier: (subject: PartySubject, taxIdentifierId: string, body: { value: string }) =>
+    api<PartyResponse>(`${subjectPath(subject)}/tax-identifiers/${id(taxIdentifierId)}`, "PATCH", body),
+  removeTaxIdentifier: (subject: PartySubject, taxIdentifierId: string) =>
+    api<PartyResponse>(`${subjectPath(subject)}/tax-identifiers/${id(taxIdentifierId)}`, "DELETE"),
 
-  addAddress: (clientId: string, body: NewAddress) =>
-    api<Client>(`/admin/clients/${id(clientId)}/addresses`, "POST", body),
-  updateAddress: (clientId: string, addressId: string, body: AddressChanges) =>
-    api<Client>(`/admin/clients/${id(clientId)}/addresses/${id(addressId)}`, "PATCH", body),
-  removeAddress: (clientId: string, addressId: string) =>
-    api<Client>(`/admin/clients/${id(clientId)}/addresses/${id(addressId)}`, "DELETE"),
-  setPrimaryAddress: (clientId: string, addressId: string) =>
-    api<Client>(`/admin/clients/${id(clientId)}/addresses/${id(addressId)}/primary`, "PUT"),
+  addAddress: (subject: PartySubject, body: NewAddress) =>
+    api<PartyResponse>(`${subjectPath(subject)}/addresses`, "POST", body),
+  updateAddress: (subject: PartySubject, addressId: string, body: AddressChanges) =>
+    api<PartyResponse>(`${subjectPath(subject)}/addresses/${id(addressId)}`, "PATCH", body),
+  removeAddress: (subject: PartySubject, addressId: string) =>
+    api<PartyResponse>(`${subjectPath(subject)}/addresses/${id(addressId)}`, "DELETE"),
+  setPrimaryAddress: (subject: PartySubject, addressId: string) =>
+    api<PartyResponse>(`${subjectPath(subject)}/addresses/${id(addressId)}/primary`, "PUT"),
+
+  // Relações (aba Relações): ver e abrir a pessoa vinculada = `admin.clients.relationships.view`;
+  // criar = `edit` + `relationships.manage`; alterar e remover = `relationships.manage`.
+  relationships: (clientId: string) => api<Relationship[]>(`/admin/clients/${id(clientId)}/relationships`),
+  /** 409 PARTY_RELATIONSHIP_DUPLICATE | _CYCLE | _LIMIT (`details.reason`: `parents` | `currentUnion`); com `newParty`, também TAX_IDENTIFIER_MATCH e CLIENT_POSSIBLE_DUPLICATE. */
+  addRelationship: (clientId: string, body: AddRelationshipBody) =>
+    api<Relationship>(`/admin/clients/${id(clientId)}/relationships`, "POST", body),
+  updateRelationship: (clientId: string, relationshipId: string, body: RelationshipChanges) =>
+    api<Relationship>(`/admin/clients/${id(clientId)}/relationships/${id(relationshipId)}`, "PATCH", body),
+  /** Só para lançamento errado: fim de união ou de tutela é `endDate` (PATCH). */
+  removeRelationship: (clientId: string, relationshipId: string) =>
+    api<void>(`/admin/clients/${id(clientId)}/relationships/${id(relationshipId)}`, "DELETE"),
+  relatedParty: (clientId: string, relationshipId: string) =>
+    api<RelatedParty>(`/admin/clients/${id(clientId)}/relationships/${id(relationshipId)}/party`),
 
   // Documentos da parte (aba Documentos): ver = `admin.documents.view`; enviar e editar
   // = `admin.documents.attach`; remover = `admin.documents.remove`. Sem o armazenamento
   // configurado, envio e leitura respondem 503 STORAGE_UNAVAILABLE (a lista funciona).
-  documents: (clientId: string) => api<PartyDocument[]>(`/admin/clients/${id(clientId)}/documents`),
+  documents: (subject: PartySubject) => api<PartyDocument[]>(`${subjectPath(subject)}/documents`),
   /** URLs assinadas de envio (10 min), na ordem dos arquivos. */
-  requestUploads: (clientId: string, files: UploadRequest[]) =>
-    api<{ uploads: UploadTicket[] }>(`/admin/clients/${id(clientId)}/documents/uploads`, "POST", { files }),
-  createDocument: (clientId: string, body: { type: PartyDocumentType; files: UploadedFile[] } & PartyDocumentDetails) =>
-    api<PartyDocument>(`/admin/clients/${id(clientId)}/documents`, "POST", body),
-  addDocumentFiles: (clientId: string, documentId: string, files: UploadedFile[]) =>
-    api<PartyDocument>(`/admin/clients/${id(clientId)}/documents/${id(documentId)}/files`, "POST", { files }),
+  requestUploads: (subject: PartySubject, files: UploadRequest[]) =>
+    api<{ uploads: UploadTicket[] }>(`${subjectPath(subject)}/documents/uploads`, "POST", { files }),
+  createDocument: (subject: PartySubject, body: { type: PartyDocumentType; files: UploadedFile[] } & PartyDocumentDetails) =>
+    api<PartyDocument>(`${subjectPath(subject)}/documents`, "POST", body),
+  addDocumentFiles: (subject: PartySubject, documentId: string, files: UploadedFile[]) =>
+    api<PartyDocument>(`${subjectPath(subject)}/documents/${id(documentId)}/files`, "POST", { files }),
   /** 403 AUTH_PERMISSION_DENIED: número sensível (ou tipo/número de um que já tem) sem a permissão. */
-  updateDocument: (clientId: string, documentId: string, body: PartyDocumentChanges) =>
-    api<PartyDocument>(`/admin/clients/${id(clientId)}/documents/${id(documentId)}`, "PATCH", body),
+  updateDocument: (subject: PartySubject, documentId: string, body: PartyDocumentChanges) =>
+    api<PartyDocument>(`${subjectPath(subject)}/documents/${id(documentId)}`, "PATCH", body),
   /** 409 PARTY_DOCUMENT_LAST_FILE: o último arquivo só sai removendo o documento. */
-  removeDocumentFile: (clientId: string, documentId: string, fileId: string) =>
+  removeDocumentFile: (subject: PartySubject, documentId: string, fileId: string) =>
     api<PartyDocument>(
-      `/admin/clients/${id(clientId)}/documents/${id(documentId)}/files/${id(fileId)}`,
+      `${subjectPath(subject)}/documents/${id(documentId)}/files/${id(fileId)}`,
       "DELETE",
     ),
-  removeDocument: (clientId: string, documentId: string) =>
-    api<void>(`/admin/clients/${id(clientId)}/documents/${id(documentId)}`, "DELETE"),
+  removeDocument: (subject: PartySubject, documentId: string) =>
+    api<void>(`${subjectPath(subject)}/documents/${id(documentId)}`, "DELETE"),
   /** Link de leitura de ~1 min: `inline` abre no navegador, `attachment` baixa. */
-  documentFileUrl: (clientId: string, documentId: string, fileId: string, disposition: FileDisposition) =>
+  documentFileUrl: (subject: PartySubject, documentId: string, fileId: string, disposition: FileDisposition) =>
     api<{ url: string; expiresAt: string }>(
-      `/admin/clients/${id(clientId)}/documents/${id(documentId)}/files/${id(fileId)}/url${queryString({ disposition })}`,
+      `${subjectPath(subject)}/documents/${id(documentId)}/files/${id(fileId)}/url${queryString({ disposition })}`,
     ),
 };

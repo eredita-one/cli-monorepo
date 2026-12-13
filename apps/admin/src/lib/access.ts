@@ -12,6 +12,8 @@ const CLIENTS_EDIT = "admin.clients.edit";
 const CLIENTS_PORTFOLIO = "admin.clients.portfolio.manage";
 const CLIENTS_SENSITIVE = "admin.clients.sensitive.view";
 const CLIENTS_AUDIT = "admin.clients.audit.view";
+const RELATIONSHIPS_VIEW = "admin.clients.relationships.view";
+const RELATIONSHIPS_MANAGE = "admin.clients.relationships.manage";
 const DOCUMENTS_VIEW = "admin.documents.view";
 const DOCUMENTS_ATTACH = "admin.documents.attach";
 const DOCUMENTS_REMOVE = "admin.documents.remove";
@@ -56,6 +58,33 @@ export const canAttachClientDocuments = (user: StaffUser) => can(user, CLIENTS_V
 
 /** Remover documentos e arquivos. */
 export const canRemoveClientDocuments = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, DOCUMENTS_REMOVE);
+
+/** Aba "Relações" da ficha: ver as relações e abrir a pessoa vinculada. */
+export const canViewRelationships = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, RELATIONSHIPS_VIEW);
+
+/** Alterar e remover relações (a API exige ver o cliente também). */
+export const canManageRelationships = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, RELATIONSHIPS_MANAGE);
+
+/** Criar relação: gerenciar relações + editar clientes (pode reutilizar ou criar a identidade da outra pessoa). */
+export const canAddRelationships = (user: StaffUser) =>
+  canManageRelationships(user) && can(user, CLIENTS_EDIT);
+
+/**
+ * Gravar nos dados da pessoa vinculada (perfil, números fiscais, endereços): a API exige ver e
+ * editar clientes e ver as relações (não precisa de `.manage`).
+ */
+export const canEditRelatedParty = (user: StaffUser) => canEditClients(user) && can(user, RELATIONSHIPS_VIEW);
+
+/**
+ * Documentos da pessoa vinculada: as permissões de documentos da aba do cliente, mais ver as
+ * relações (`admin.clients.relationships.view`). Vale para ver, enviar/editar e remover.
+ */
+export const canViewRelatedPartyDocuments = (user: StaffUser) =>
+  canViewClientDocuments(user) && can(user, RELATIONSHIPS_VIEW);
+export const canAttachRelatedPartyDocuments = (user: StaffUser) =>
+  canAttachClientDocuments(user) && can(user, RELATIONSHIPS_VIEW);
+export const canRemoveRelatedPartyDocuments = (user: StaffUser) =>
+  canRemoveClientDocuments(user) && can(user, RELATIONSHIPS_VIEW);
 
 /** Áreas em que a pessoa pode criar/editar perfis (a API confere o resto). */
 export function definableApps(user: StaffUser): StaffApp[] {

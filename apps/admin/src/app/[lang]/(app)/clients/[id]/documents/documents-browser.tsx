@@ -16,12 +16,13 @@ import {
 import { countryName } from "@repo/validation/countries";
 import { Download, Eye, FilePlus2, Pencil, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
-import type { FileDisposition, PartyDocument, PartyDocumentFile } from "@/lib/clients-api";
+import type { FileDisposition, PartyDocument, PartyDocumentFile, PartySubject } from "@/lib/clients-api";
 import { documentFileUrlAction, removeDocumentAction, removeDocumentFileAction } from "../../actions";
 import { documentLabel, fileCountText, formatBytes } from "../../_components/document-text";
 import { apiErrorMessage } from "../../_components/feedback";
 import { formatCivilDate, formatDateTime, richFormat } from "../../_components/format";
 import { ConfirmForm } from "../../_components/inline-actions";
+import { subjectHidden } from "../../_components/section-card";
 import type { ClientsText, ErrorsText } from "../../_components/types";
 import { EditDocumentForm, ImageViewer } from "./document-forms";
 import { ExpiryBadge, FileTypeIcon, GROUP_ICONS } from "./document-parts";
@@ -51,7 +52,7 @@ const isImage = (file: PartyDocumentFile) => file.contentType !== "application/p
  * leitura são pedidos na hora do clique (valem ~1 min).
  */
 export function DocumentsBrowser({
-  clientId,
+  subject,
   documents,
   canSensitive,
   locale,
@@ -62,7 +63,8 @@ export function DocumentsBrowser({
   canRemove,
   treeLabels,
 }: {
-  clientId: string;
+  /** De quem são os documentos: o cliente ou a pessoa vinculada (outras rotas da API, mesma tela). */
+  subject: PartySubject;
   documents: PartyDocument[];
   locale: string;
   /** Quem enviou quando foi o próprio sistema. */
@@ -92,10 +94,10 @@ export function DocumentsBrowser({
   }
   const visible = group ? documents.filter((item) => partyDocumentGroupOf(item.type) === group) : documents;
   const label = (item: PartyDocument) => documentLabel(a, item.type, item.name);
-  const hidden = { lang: locale, clientId };
+  const hidden = subjectHidden(locale, subject);
 
   async function fileUrl(documentId: string, fileId: string, disposition: FileDisposition) {
-    const result = await documentFileUrlAction({ lang: locale, clientId, documentId, fileId, disposition });
+    const result = await documentFileUrlAction({ lang: locale, ...subject, documentId, fileId, disposition });
     if (!result.ok) toast.error(apiErrorMessage(errors, result.error.code, result.error.details));
     return result.ok ? result.data : null;
   }
@@ -332,11 +334,11 @@ export function DocumentsBrowser({
 
   return (
     <section
-      aria-labelledby="client-documents-title"
+      aria-labelledby="party-documents-title"
       className="rounded-xl border border-line bg-white px-4 pt-4 pb-2 shadow-[0_2px_7px_rgb(21_55_41/0.02)] sm:px-5 sm:pt-5"
     >
       {/* A aba já diz o que é: o título fica só para leitores de tela. */}
-      <h2 id="client-documents-title" className="sr-only">
+      <h2 id="party-documents-title" className="sr-only">
         {t.tabs.documents}
       </h2>
 
@@ -409,7 +411,7 @@ export function DocumentsBrowser({
       >
         <UploadForm
           key={dialog?.kind === "addFiles" ? dialog.documentId : "new"}
-          clientId={clientId}
+          subject={subject}
           document={dialog?.kind === "addFiles" ? current : undefined}
           canSensitive={canSensitive}
           locale={locale}
@@ -429,7 +431,7 @@ export function DocumentsBrowser({
         {dialog?.kind === "edit" && current ? (
           <EditDocumentForm
             key={current.id}
-            clientId={clientId}
+            subject={subject}
             document={current}
             canSensitive={canSensitive}
             locale={locale}

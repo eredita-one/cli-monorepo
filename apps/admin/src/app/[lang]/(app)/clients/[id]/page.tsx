@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { canChangeSensitiveClientData, canEditClients } from "@/lib/access";
 import { loadClient } from "./client-data";
-import { ClientSheet } from "./client-sheet";
+import { PartySheet } from "./party-sheet";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).clients.title };
@@ -33,8 +33,10 @@ async function ClientData({ locale, params }: { locale: Locale; params: Promise<
     return <Notice>{dict.common.noPermission}</Notice>;
   }
   return (
-    <ClientSheet
-      client={result.data}
+    <PartySheet
+      subject={{ clientId: result.data.id }}
+      party={result.data}
+      commercial={result.data.commercial}
       locale={locale}
       t={dict.clients}
       errors={dict.errors}

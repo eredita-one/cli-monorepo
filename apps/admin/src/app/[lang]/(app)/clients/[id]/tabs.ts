@@ -8,6 +8,8 @@ export const CLIENT_TABS = [
   { id: "data", path: "" },
   // Repositório de arquivos pessoais (tipo e nome do documento + um ou mais arquivos).
   { id: "documents", path: "documents" },
+  // Pessoas ligadas ao cliente (pais, filhos, cônjuge, tutela, representação).
+  { id: "relationships", path: "relationships" },
   { id: "properties", path: "properties", upcoming: true },
   { id: "services", path: "services", upcoming: true },
   { id: "fiscal", path: "fiscal", upcoming: true },

@@ -1,6 +1,7 @@
 "use client";
 
 import { getCollectionProps } from "@conform-to/react";
+import { format } from "@repo/i18n/format";
 import { RestrictedValue } from "@repo/ui/form";
 import { buttonClass } from "@repo/ui/dashboard/styles";
 import {
@@ -299,6 +300,59 @@ export function TaxIdentifierFields({
           type={type}
           takenBy={takenBy}
         />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Lista de números fiscais do cadastro (um de cada tipo): cada item com o seu tipo e valor,
+ * remover e "Adicionar". `list` é o campo da lista (`taxIdentifiers`, ou `newParty.taxIdentifiers`).
+ */
+export function TaxIdentifierListFields({
+  list,
+  form,
+  t,
+  types,
+  takenBy,
+}: {
+  list: AnyField;
+  form: ListIntents;
+  t: ClientsText;
+  types: readonly TaxIdentifierType[];
+  takenBy?: string;
+}) {
+  const items = list.getFieldList();
+  return (
+    <div className="space-y-3">
+      {items.length === 0 ? <p className="text-xs text-ink-faint">{t.hints.noTaxIdentifiers}</p> : null}
+      {items.map((item, index) => (
+        <div key={item.key} className="rounded-lg border border-line-soft p-3">
+          <ListItemHeader
+            title={format(t.values.taxIdentifierItem, { n: index + 1 })}
+            removeLabel={t.actions.remove}
+            onRemove={() => form.remove({ name: list.name, index })}
+          />
+          <TaxIdentifierFields fields={item.getFieldset() as AnyFields} t={t} types={types} takenBy={takenBy} />
+        </div>
+      ))}
+      {items.length < types.length ? (
+        <button
+          type="button"
+          onClick={() =>
+            form.insert({
+              name: list.name,
+              defaultValue: {
+                // Já sugere um tipo que ainda não está na lista (um de cada).
+                type: types.find((taxType) => !items.some((entry) => entry.getFieldset().type?.value === taxType)),
+              },
+            })
+          }
+          className={buttonClass("outline", "sm")}
+        >
+          <Plus aria-hidden />
+          {t.actions.addTaxIdentifier}
+        </button>
       ) : null}
     </div>
   );

@@ -6,7 +6,7 @@ import { PendingButton } from "@repo/ui/form";
 import { PARTY_DOCUMENT_CATALOG, type PartyDocumentType, partyDocumentSchema } from "@repo/validation/party-documents";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { type FormEvent, useState, useTransition } from "react";
-import type { PartyDocument, PartyDocumentFile } from "@/lib/clients-api";
+import type { PartyDocument, PartyDocumentFile, PartySubject } from "@/lib/clients-api";
 import { updateDocumentAction } from "../../actions";
 import {
   type DocumentFormValues,
@@ -40,7 +40,7 @@ function valuesOf(document: PartyDocument): DocumentFormValues {
 
 /** Editar o tipo e os dados de emissão de um documento (os arquivos não mudam aqui). */
 export function EditDocumentForm({
-  clientId,
+  subject,
   document,
   canSensitive,
   locale,
@@ -48,7 +48,8 @@ export function EditDocumentForm({
   errors,
   onDone,
 }: {
-  clientId: string;
+  /** De quem é o documento: o cliente ou a pessoa vinculada. */
+  subject: PartySubject;
   document: PartyDocument;
   /** Pode informar e alterar números sensíveis (`admin.clients.sensitive.view`). */
   canSensitive: boolean;
@@ -95,7 +96,7 @@ export function EditDocumentForm({
     startTransition(async () => {
       const result = await updateDocumentAction({
         lang: locale,
-        clientId,
+        ...subject,
         documentId: document.id,
         type: parsed.data.type,
         details: input,

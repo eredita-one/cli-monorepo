@@ -10,15 +10,16 @@ import { fieldClass, PendingButton } from "@repo/ui/form";
 import { linkClientSchema } from "@repo/validation/clients";
 import { Search, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useActionState, useEffect, useId, useRef, useState } from "react";
+import { startTransition, useActionState, useId, useState } from "react";
 import type { Candidate, Consultant } from "@/lib/clients-api";
-import { linkClientAction, searchCandidatesAction } from "../actions";
+import { linkClientAction } from "../actions";
 import { ExistingClient } from "../_components/existing-client";
 import { FormErrorBanner, useActionFeedback } from "../_components/feedback";
 import { formatCivilDate, richFormat } from "../_components/format";
 import { CommercialFields } from "../_components/sections";
 import { StatusBadge } from "../_components/status-badge";
 import type { AnyFields, ClientsText, ErrorsText } from "../_components/types";
+import { useCandidateSearch } from "../_components/use-candidate-search";
 
 type Props = {
   locale: string;
@@ -27,12 +28,6 @@ type Props = {
   consultants: Consultant[];
   canManagePortfolio: boolean;
 };
-
-type Results =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "done"; items: Candidate[]; total: number };
 
 /**
  * Primeiro passo do cadastro: procurar a pessoa entre as já cadastradas (clientes ou não)
@@ -47,33 +42,11 @@ export function CandidateSearch({
   canManagePortfolio,
   onCreateNew,
 }: Props & { onCreateNew: () => void }) {
-  const [search, setSearch] = useState("");
   const [type, setType] = useState("");
-  const [results, setResults] = useState<Results>({ status: "idle" });
   const [linking, setLinking] = useState<Candidate | null>(null);
   const inputId = useId();
-  const requestRef = useRef(0);
   const n = t.newSearch;
-  const term = search.trim();
-
-  // A busca vai à API depois de uma pausa na digitação; resposta atrasada é descartada.
-  useEffect(() => {
-    const request = ++requestRef.current;
-    if (term.length < 2) return;
-    const timer = setTimeout(async () => {
-      setResults({ status: "loading" });
-      const result = await searchCandidatesAction({ lang: locale, search: term, type });
-      if (request !== requestRef.current) return;
-      setResults(
-        result.ok
-          ? { status: "done", items: result.data.items, total: result.data.total }
-          : { status: "error" },
-      );
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [term, type, locale]);
-
-  const shown = term.length < 2 ? ({ status: "idle" } as const) : results;
+  const { search, setSearch, term, shown } = useCandidateSearch(locale, type);
 
   return (
     <section className="space-y-4 rounded-xl border border-line bg-white p-5 shadow-[0_2px_7px_rgb(21_55_41/0.02)]">

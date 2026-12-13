@@ -16,11 +16,18 @@ import {
   linkClientSchema,
   taxIdentifierSchema,
 } from "@repo/validation/clients";
+import {
+  type AddRelationshipValue,
+  addRelationshipSchema,
+  APPLICABLE_DETAIL_FIELDS,
+  updateRelationshipSchema,
+} from "@repo/validation/relationships";
 import { acceptedDocumentFields, PARTY_DOCUMENT_TYPES, type PartyDocumentType } from "@repo/validation/party-documents";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadDictionary } from "@/i18n/get-dictionary";
 import {
+  type AddRelationshipBody,
   type CandidatePage,
   type Client,
   type ClientProfile,
@@ -30,9 +37,12 @@ import {
   type CreateClientBody,
   type ExistingClient,
   type FileDisposition,
+  type NewRelatedPartyBody,
   type PartyDocumentChanges,
   type PartyDocumentDetails,
+  type PartySubject,
   type PossibleDuplicate,
+  type RelationshipChanges,
   type TaxIdentifierMatch,
   type UploadedFile,
   type UploadRequest,
@@ -44,6 +54,21 @@ import type { CallResult, ClientFormState } from "./_components/types";
 // Server Actions do cadastro de clientes. Validam de novo com o mesmo schema do navegador
 // (@repo/validation), chamam a API e devolvem ao Conform os erros por campo (os da API
 // também: `taxIdentifiers.0.value` vira `taxIdentifiers[0].value`). Quem decide é a API.
+
+/**
+ * De quem são os dados que a ação grava: o cliente (`clientId`) ou, com `relationshipId`, a
+ * pessoa vinculada a ele. Vêm dos campos ocultos do formulário (ou do objeto da ação).
+ */
+const subjectOf = (formData: FormData): PartySubject => ({
+  clientId: text(formData, "clientId"),
+  ...(text(formData, "relationshipId") ? { relationshipId: text(formData, "relationshipId") } : {}),
+});
+
+/** O mesmo para as ações chamadas sem formulário (valores do navegador, só texto passa). */
+const subjectFrom = (input: { clientId: string; relationshipId?: string }): PartySubject => {
+  const relationshipId = asText(input.relationshipId);
+  return { clientId: asText(input.clientId), ...(relationshipId ? { relationshipId } : {}) };
+};
 
 /** Tira `undefined` e texto vazio (POST: ausente = não informado). */
 function compact<T extends Record<string, unknown>>(value: T): T {
@@ -278,11 +303,13 @@ export async function updateClientSectionAction(
       return [field, null];
     }),
   );
-  const clientId = text(formData, "clientId");
+  const subject = subjectOf(formData);
+  // Dados comerciais são só do cliente: a pessoa vinculada não os tem.
+  if (section === "commercial" && subject.relationshipId) return { error: { code: "UNKNOWN" } };
   const state = await call(locale, submission, () =>
     section === "commercial"
-      ? clientsApi.updateCommercial(clientId, body as CommercialChanges)
-      : clientsApi.update(clientId, body),
+      ? clientsApi.updateCommercial(subject.clientId, body as CommercialChanges)
+      : clientsApi.update(subject, body),
   );
   if (state?.ok) refresh();
   return state;
@@ -296,7 +323,7 @@ export async function saveTaxIdentifierAction(
   formData: FormData,
 ): Promise<ClientFormState> {
   const locale = localeOf(formData);
-  const clientId = text(formData, "clientId");
+  const subject = subjectOf(formData);
   const taxIdentifierId = text(formData, "taxIdentifierId");
   const submission = parseWithZod(formData, { schema: taxIdentifierSchema });
   if (submission.status !== "success") return { result: submission.reply() };
@@ -304,8 +331,8 @@ export async function saveTaxIdentifierAction(
   const { type, value } = submission.value;
   const state = await call(locale, submission, () =>
     taxIdentifierId
-      ? clientsApi.updateTaxIdentifier(clientId, taxIdentifierId, { value })
-      : clientsApi.addTaxIdentifier(clientId, { type, value }),
+      ? clientsApi.updateTaxIdentifier(subject, taxIdentifierId, { value })
+      : clientsApi.addTaxIdentifier(subject, { type, value }),
   );
   if (state?.ok) refresh();
   return state;
@@ -316,7 +343,7 @@ export async function removeTaxIdentifierAction(
   formData: FormData,
 ): Promise<ClientFormState> {
   return simple(formData, () =>
-    clientsApi.removeTaxIdentifier(text(formData, "clientId"), text(formData, "taxIdentifierId")),
+    clientsApi.removeTaxIdentifier(subjectOf(formData), text(formData, "taxIdentifierId")),
   );
 }
 
@@ -328,7 +355,7 @@ export async function saveAddressAction(
   formData: FormData,
 ): Promise<ClientFormState> {
   const locale = localeOf(formData);
-  const clientId = text(formData, "clientId");
+  const subject = subjectOf(formData);
   const addressId = text(formData, "addressId");
   const submission = parseWithZod(formData, { schema: addressSchema });
   if (submission.status !== "success") return { result: submission.reply() };
@@ -336,7 +363,7 @@ export async function saveAddressAction(
   const value = submission.value;
   const state = await call(locale, submission, () =>
     addressId
-      ? clientsApi.updateAddress(clientId, addressId, {
+      ? clientsApi.updateAddress(subject, addressId, {
           type: value.type,
           country: value.country,
           street: value.street ?? null,
@@ -347,7 +374,7 @@ export async function saveAddressAction(
           city: value.city ?? null,
           state: value.state ?? null,
         })
-      : clientsApi.addAddress(clientId, compact(value)),
+      : clientsApi.addAddress(subject, compact(value)),
   );
   if (state?.ok) refresh();
   return state;
@@ -358,7 +385,7 @@ export async function removeAddressAction(
   formData: FormData,
 ): Promise<ClientFormState> {
   return simple(formData, () =>
-    clientsApi.removeAddress(text(formData, "clientId"), text(formData, "addressId")),
+    clientsApi.removeAddress(subjectOf(formData), text(formData, "addressId")),
   );
 }
 
@@ -367,7 +394,7 @@ export async function setPrimaryAddressAction(
   formData: FormData,
 ): Promise<ClientFormState> {
   return simple(formData, () =>
-    clientsApi.setPrimaryAddress(text(formData, "clientId"), text(formData, "addressId")),
+    clientsApi.setPrimaryAddress(subjectOf(formData), text(formData, "addressId")),
   );
 }
 
@@ -412,6 +439,8 @@ const field = (item: unknown, key: string): unknown =>
 export async function requestDocumentUploadsAction(input: {
   lang: string;
   clientId: string;
+  /** Com ele, os documentos são da pessoa vinculada. */
+  relationshipId?: string;
   files: UploadRequest[];
 }): Promise<CallResult<UploadTicket[]>> {
   const files = asList(input.files).map((item) => ({
@@ -419,7 +448,7 @@ export async function requestDocumentUploadsAction(input: {
     contentType: asText(field(item, "contentType")),
     sizeBytes: Number(field(item, "sizeBytes")),
   }));
-  const result = await attemptCall(input.lang, () => clientsApi.requestUploads(asText(input.clientId), files));
+  const result = await attemptCall(input.lang, () => clientsApi.requestUploads(subjectFrom(input), files));
   return result.ok ? { ok: true, data: result.data.uploads } : result;
 }
 
@@ -457,12 +486,13 @@ function documentDetails(
 export async function saveDocumentUploadAction(input: {
   lang: string;
   clientId: string;
+  relationshipId?: string;
   documentId?: string;
   type?: PartyDocumentType;
   details?: Record<string, string>;
   files: UploadedFile[];
 }): Promise<CallResult<null>> {
-  const clientId = asText(input.clientId);
+  const subject = subjectFrom(input);
   const documentId = asText(input.documentId);
   const files = asList(input.files).map((item) => ({
     uploadKey: asText(field(item, "uploadKey")),
@@ -470,13 +500,13 @@ export async function saveDocumentUploadAction(input: {
   }));
   const result = await attemptCall(input.lang, async () => {
     if (documentId) {
-      await clientsApi.addDocumentFiles(clientId, documentId, files);
+      await clientsApi.addDocumentFiles(subject, documentId, files);
       return null;
     }
     // Tipo desconhecido vai como veio: a API recusa (VALIDATION_FAILED em `type`).
     const type = asText(input.type) as PartyDocumentType;
     const details = documentDetails(type, input.details, { clear: false }) as PartyDocumentDetails;
-    await clientsApi.createDocument(clientId, { type, ...details, files });
+    await clientsApi.createDocument(subject, { type, ...details, files });
     return null;
   });
   if (result.ok) refresh();
@@ -487,6 +517,7 @@ export async function saveDocumentUploadAction(input: {
 export async function documentFileUrlAction(input: {
   lang: string;
   clientId: string;
+  relationshipId?: string;
   documentId: string;
   fileId: string;
   disposition: FileDisposition;
@@ -494,7 +525,7 @@ export async function documentFileUrlAction(input: {
   const disposition: FileDisposition = input.disposition === "attachment" ? "attachment" : "inline";
   const result = await attemptCall(input.lang, () =>
     clientsApi.documentFileUrl(
-      asText(input.clientId),
+      subjectFrom(input),
       asText(input.documentId),
       asText(input.fileId),
       disposition,
@@ -511,6 +542,7 @@ export async function documentFileUrlAction(input: {
 export async function updateDocumentAction(input: {
   lang: string;
   clientId: string;
+  relationshipId?: string;
   documentId: string;
   type: PartyDocumentType;
   details: Record<string, string>;
@@ -520,7 +552,7 @@ export async function updateDocumentAction(input: {
   const omit = asList(input.omit).map(asText);
   const details = documentDetails(type, input.details, { clear: true, omit }) as PartyDocumentChanges;
   const result = await attemptCall(input.lang, async () => {
-    await clientsApi.updateDocument(asText(input.clientId), asText(input.documentId), { type, ...details });
+    await clientsApi.updateDocument(subjectFrom(input), asText(input.documentId), { type, ...details });
     return null;
   });
   if (result.ok) refresh();
@@ -534,7 +566,7 @@ export async function removeDocumentFileAction(
 ): Promise<ClientFormState> {
   return simple(formData, () =>
     clientsApi.removeDocumentFile(
-      text(formData, "clientId"),
+      subjectOf(formData),
       text(formData, "documentId"),
       text(formData, "fileId"),
     ),
@@ -546,7 +578,7 @@ export async function removeDocumentAction(
   formData: FormData,
 ): Promise<ClientFormState> {
   return simple(formData, () =>
-    clientsApi.removeDocument(text(formData, "clientId"), text(formData, "documentId")),
+    clientsApi.removeDocument(subjectOf(formData), text(formData, "documentId")),
   );
 }
 
@@ -562,4 +594,98 @@ export async function searchCandidatesAction(input: {
   const type = input.type === "NATURAL_PERSON" || input.type === "LEGAL_ENTITY" ? input.type : undefined;
   if (search.length < 2) return { ok: true, data: { items: [], total: 0, page: 1, pageSize: 20 } };
   return attemptCall(input.lang, () => clientsApi.candidates({ search, type, pageSize: 20 }));
+}
+
+// ─── Relações ─────────────────────────────────────────────────────────────────
+
+/** Pessoa nova da relação → corpo da API (sem campos vazios nem listas vazias). */
+function newPartyBody(value: NonNullable<AddRelationshipValue["newParty"]>): NewRelatedPartyBody {
+  const { taxIdentifiers, confirmPossibleDuplicate, ...rest } = value;
+  const { citizenships, ...profile } = rest as typeof rest & { citizenships?: NewRelatedPartyBody["citizenships"] };
+  return {
+    ...compact(profile as Partial<ClientProfile> & { type: NewRelatedPartyBody["type"] }),
+    ...(profile.type === "NATURAL_PERSON" ? { useSocialName: !!(profile as { useSocialName?: boolean }).useSocialName } : {}),
+    ...(citizenships?.length ? { citizenships } : {}),
+    ...(taxIdentifiers?.length ? { taxIdentifiers: taxIdentifiers.map(compact) } : {}),
+    ...(confirmPossibleDuplicate ? { confirmPossibleDuplicate: true } : {}),
+  };
+}
+
+/**
+ * Adiciona uma relação ao cliente, com uma pessoa já cadastrada (`partyId`) ou uma nova.
+ * Os avisos da pessoa nova (número fiscal de quem já existe, mesmo nome) voltam no estado
+ * para a tela oferecer "usar essa pessoa" (reenvia com `partyId`).
+ */
+export async function addRelationshipAction(
+  _state: ClientFormState,
+  formData: FormData,
+): Promise<ClientFormState> {
+  const locale = localeOf(formData);
+  const clientId = text(formData, "clientId");
+  const submission = parseWithZod(formData, { schema: addRelationshipSchema });
+  if (submission.status !== "success") return { result: submission.reply() };
+
+  const { relation, partyId, newParty, details } = submission.value;
+  const detailsBody = details ? (compact(details) as RelationshipChanges) : undefined;
+  const common = { relation, ...(detailsBody && Object.keys(detailsBody).length > 0 ? { details: detailsBody } : {}) };
+  const body: AddRelationshipBody = newParty
+    ? { ...common, newParty: newPartyBody(newParty) }
+    : { ...common, partyId: partyId! };
+
+  try {
+    await clientsApi.addRelationship(clientId, body);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 401) redirect(sessionEndPath(locale));
+    if (error.code === "TAX_IDENTIFIER_MATCH") {
+      const match = error.details as TaxIdentifierMatch;
+      // Marca o número do tipo encontrado: só segue trocando-o (ou usando a pessoa).
+      const index = (newParty?.taxIdentifiers ?? []).findIndex((item) => item.type === match.type);
+      return {
+        result: submission.reply({
+          fieldErrors: index >= 0 ? { [`newParty.taxIdentifiers[${index}].value`]: ["taxIdentifierTaken"] } : {},
+        }),
+        match,
+        takenBy: match.name,
+      };
+    }
+    if (error.code === "CLIENT_POSSIBLE_DUPLICATE") {
+      const { matches } = (error.details ?? {}) as { matches?: PossibleDuplicate[] };
+      return { result: submission.reply(), duplicates: matches ?? [] };
+    }
+    if (error.code === "VALIDATION_FAILED") return failure(submission, error);
+    return { result: submission.reply(), error: { code: error.code, details: error.details } };
+  }
+  refresh();
+  return { ok: true, result: submission.reply({ resetForm: true }) };
+}
+
+/** Altera os dados da relação: só os campos do tipo; campo vazio limpa (`null`). */
+export async function updateRelationshipAction(
+  _state: ClientFormState,
+  formData: FormData,
+): Promise<ClientFormState> {
+  const locale = localeOf(formData);
+  const submission = parseWithZod(formData, { schema: updateRelationshipSchema });
+  if (submission.status !== "success") return { result: submission.reply() };
+
+  const value = submission.value;
+  const body = Object.fromEntries(
+    APPLICABLE_DETAIL_FIELDS[value.type].map((field) => [field, value[field] ?? null]),
+  ) as RelationshipChanges;
+  const state = await call(locale, submission, () =>
+    clientsApi.updateRelationship(text(formData, "clientId"), text(formData, "relationshipId"), body),
+  );
+  if (state?.ok) refresh();
+  return state;
+}
+
+/** Remove a relação (lançamento errado; fim de união ou tutela é `endDate`). */
+export async function removeRelationshipAction(
+  _state: ClientFormState,
+  formData: FormData,
+): Promise<ClientFormState> {
+  return simple(formData, () =>
+    clientsApi.removeRelationship(text(formData, "clientId"), text(formData, "relationshipId")),
+  );
 }

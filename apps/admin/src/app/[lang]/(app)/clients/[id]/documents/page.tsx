@@ -42,7 +42,7 @@ async function ClientDocuments({ locale, params }: { locale: Locale; params: Pro
   // A aba nem aparece sem a permissão; o endereço digitado mostra o aviso.
   if (!canViewClientDocuments(user)) return <Notice>{dict.common.noPermission}</Notice>;
 
-  const result = await load(() => clientsApi.documents(id));
+  const result = await load(() => clientsApi.documents({ clientId: id }));
   if ("error" in result) {
     if (result.error === "not-found") notFound();
     return <Notice>{dict.common.noPermission}</Notice>;
@@ -50,7 +50,7 @@ async function ClientDocuments({ locale, params }: { locale: Locale; params: Pro
 
   return (
     <DocumentsBrowser
-      clientId={id}
+      subject={{ clientId: id }}
       documents={result.data}
       locale={locale}
       systemLabel={dict.common.system}

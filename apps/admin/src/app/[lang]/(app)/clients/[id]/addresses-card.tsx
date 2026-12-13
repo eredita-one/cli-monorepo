@@ -7,15 +7,16 @@ import { ModalDialog } from "@repo/ui/dialog";
 import { PendingButton } from "@repo/ui/form";
 import { addressSchema } from "@repo/validation/clients";
 import { countryName } from "@repo/validation/countries";
+import type { PersonType } from "@repo/validation/tax-identifiers";
 import { MapPin, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
 import { Badge } from "@/components/ui";
-import type { Client, ClientAddress } from "@/lib/clients-api";
+import type { ClientAddress, PartySubject } from "@/lib/clients-api";
 import { removeAddressAction, saveAddressAction, setPrimaryAddressAction } from "../actions";
 import { FormErrorBanner, useActionFeedback } from "../_components/feedback";
 import { ConfirmForm, InlineActionButton } from "../_components/inline-actions";
 import { AddressFields } from "../_components/sections";
-import { SheetCard } from "../_components/section-card";
+import { SheetCard, SubjectFields, subjectHidden } from "../_components/section-card";
 import type { AnyFields, ClientsText, ErrorsText } from "../_components/types";
 
 type Dialog =
@@ -36,13 +37,18 @@ export function addressLines(address: ClientAddress, locale: string): string[] {
 
 /** Endereços da ficha: lista com o principal, adicionar/editar em modal, remover, principal. */
 export function AddressesCard({
-  client,
+  subject,
+  type,
+  addresses,
   locale,
   t,
   errors,
   canEdit,
 }: {
-  client: Client;
+  /** De quem são os endereços: o cliente ou a pessoa vinculada. */
+  subject: PartySubject;
+  type: PersonType;
+  addresses: ClientAddress[];
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -50,7 +56,7 @@ export function AddressesCard({
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
-  const hidden = { lang: locale, clientId: client.id };
+  const hidden = subjectHidden(locale, subject);
 
   return (
     <SheetCard
@@ -64,11 +70,11 @@ export function AddressesCard({
         ) : undefined
       }
     >
-      {client.addresses.length === 0 ? (
+      {addresses.length === 0 ? (
         <p className="text-sm text-ink-faint">{t.hints.noAddresses}</p>
       ) : (
         <ul className="divide-y divide-line-soft">
-          {client.addresses.map((address) => (
+          {addresses.map((address) => (
             <li key={address.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
               <div className="flex min-w-0 gap-2.5">
                 <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-faint" />
@@ -139,9 +145,9 @@ export function AddressesCard({
         {dialog?.kind === "add" || dialog?.kind === "edit" ? (
           <AddressForm
             key={dialog.kind === "edit" ? dialog.address.id : "new"}
-            clientId={client.id}
+            subject={subject}
             address={dialog.kind === "edit" ? dialog.address : undefined}
-            defaultType={client.type === "LEGAL_ENTITY" ? "BUSINESS" : "RESIDENTIAL"}
+            defaultType={type === "LEGAL_ENTITY" ? "BUSINESS" : "RESIDENTIAL"}
             locale={locale}
             t={t}
             errors={errors}
@@ -176,7 +182,7 @@ export function AddressesCard({
 }
 
 function AddressForm({
-  clientId,
+  subject,
   address,
   defaultType,
   locale,
@@ -184,7 +190,7 @@ function AddressForm({
   errors,
   onDone,
 }: {
-  clientId: string;
+  subject: PartySubject;
   address?: ClientAddress;
   defaultType: "RESIDENTIAL" | "BUSINESS";
   locale: string;
@@ -220,7 +226,7 @@ function AddressForm({
   return (
     <form {...getFormProps(form)} action={action} className="space-y-4">
       <input type="hidden" name="lang" value={locale} />
-      <input type="hidden" name="clientId" value={clientId} />
+      <SubjectFields subject={subject} />
       {address ? <input type="hidden" name="addressId" value={address.id} /> : null}
       <FormErrorBanner state={state} hasFieldErrors={Object.keys(form.allErrors).length > 0} t={t} errors={errors} />
       <AddressFields fields={fields as unknown as AnyFields} t={t} locale={locale} />

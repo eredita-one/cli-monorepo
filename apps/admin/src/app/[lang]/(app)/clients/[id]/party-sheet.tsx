@@ -4,7 +4,7 @@ import { format } from "@repo/i18n/format";
 import { countryName } from "@repo/validation/countries";
 import { formatPhone } from "@repo/validation/phones";
 import { Badge } from "@/components/ui";
-import type { Client } from "@/lib/clients-api";
+import type { Client, ClientCommercial, PartySubject } from "@/lib/clients-api";
 import { formatCivilDate, formatDateTime } from "../_components/format";
 import { InfoList } from "../_components/info-list";
 import { EditableCard } from "../_components/section-card";
@@ -21,8 +21,15 @@ import type { ClientsText, ErrorsText } from "../_components/types";
 import { AddressesCard } from "./addresses-card";
 import { TaxIdentifiersCard } from "./tax-identifiers-card";
 
+/** Os dados que a ficha mostra: os do cliente e os da pessoa vinculada têm o mesmo formato (esta, sem os dados do cliente). */
+export type PartyProfileData = Omit<Client, "id" | "number" | "status" | "consultant" | "commercial">;
+
 type Props = {
-  client: Client;
+  /** De quem é a ficha: o cliente (`clientId`) ou a pessoa vinculada (`clientId` + `relationshipId`). */
+  subject: PartySubject;
+  party: PartyProfileData;
+  /** Dados comerciais: só o cliente os tem (sem eles, o cartão não aparece). */
+  commercial?: ClientCommercial;
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -34,18 +41,17 @@ type Props = {
 const v = (value: string | null) => value ?? undefined;
 
 /**
- * Aba "Dados" da ficha: cartões por seção, cada um com o seu "Editar", inclusive os
- * números fiscais (CPF, CNPJ, codice fiscale, partita IVA) e os endereços. O
- * cabeçalho e as abas ficam no layout; a aba Documentos é o repositório de arquivos
- * pessoais (nome do documento + arquivo). Os dados sensíveis sem permissão aparecem como
- * "Restrito".
+ * Cartões por seção da ficha, cada um com o seu "Editar", inclusive os números fiscais (CPF,
+ * CNPJ, codice fiscale, partita IVA) e os endereços. Serve à aba "Dados" do cliente e à página
+ * da pessoa vinculada (`subject.relationshipId`; sem os dados comerciais). O cabeçalho fica
+ * fora daqui. Os dados sensíveis sem permissão aparecem como "Restrito".
  */
-export function ClientSheet(props: Props) {
-  const { client, locale, t, errors, canEdit, canChangeSensitive } = props;
+export function PartySheet(props: Props) {
+  const { subject, party: client, commercial, locale, t, errors, canEdit, canChangeSensitive } = props;
   const natural = client.type === "NATURAL_PERSON";
   const restricted = !client.sensitiveDataVisible;
   const empty = t.values.empty;
-  const card = { clientId: client.id, locale, t, errors, canEdit };
+  const card = { subject, locale, t, errors, canEdit };
   const country = (code: string | null) => (code ? countryName(code, locale) : null);
   const date = (value: string | null) => formatCivilDate(locale, value);
 
@@ -217,7 +223,9 @@ export function ClientSheet(props: Props) {
         />
 
         <TaxIdentifiersCard
-          client={client}
+          subject={subject}
+          type={client.type}
+          taxIdentifiers={client.taxIdentifiers}
           locale={locale}
           t={t}
           errors={errors}
@@ -225,68 +233,70 @@ export function ClientSheet(props: Props) {
           canChangeSensitive={canChangeSensitive && client.sensitiveDataVisible}
         />
 
-        <AddressesCard client={client} locale={locale} t={t} errors={errors} canEdit={canEdit} />
+        <AddressesCard subject={subject} type={client.type} addresses={client.addresses} locale={locale} t={t} errors={errors} canEdit={canEdit} />
 
-        <EditableCard
-          {...card}
-          section="commercial"
-          title={t.sections.commercial}
-          className="lg:col-span-2"
-          defaultValue={{
-            startDate: v(client.commercial.startDate),
-            interests: client.commercial.interests,
-            origin: v(client.commercial.origin),
-            originDetail: v(client.commercial.originDetail),
-            notes: v(client.commercial.notes),
-          }}
-          view={
-            <div className="space-y-4">
-              <InfoList
-                emptyLabel={empty}
-                restrictedLabel={t.values.restricted}
-                items={[
-                  { label: t.fields.startDate, value: date(client.commercial.startDate) },
-                  {
-                    label: t.fields.origin,
-                    value: client.commercial.origin
-                      ? [t.origins[client.commercial.origin], client.commercial.originDetail].filter(Boolean).join(" · ")
-                      : null,
-                  },
-                  {
-                    label: t.fields.interests,
-                    wide: true,
-                    value:
-                      client.commercial.interests.length > 0 ? (
-                        <ul className="flex flex-wrap gap-1.5">
-                          {client.commercial.interests.map((interest) => (
-                            <li key={interest}>
-                              <Badge>{t.interests[interest]}</Badge>
-                            </li>
-                          ))}
-                        </ul>
+        {commercial ? (
+          <EditableCard
+            {...card}
+            section="commercial"
+            title={t.sections.commercial}
+            className="lg:col-span-2"
+            defaultValue={{
+              startDate: v(commercial.startDate),
+              interests: commercial.interests,
+              origin: v(commercial.origin),
+              originDetail: v(commercial.originDetail),
+              notes: v(commercial.notes),
+            }}
+            view={
+              <div className="space-y-4">
+                <InfoList
+                  emptyLabel={empty}
+                  restrictedLabel={t.values.restricted}
+                  items={[
+                    { label: t.fields.startDate, value: date(commercial.startDate) },
+                    {
+                      label: t.fields.origin,
+                      value: commercial.origin
+                        ? [t.origins[commercial.origin], commercial.originDetail].filter(Boolean).join(" · ")
+                        : null,
+                    },
+                    {
+                      label: t.fields.interests,
+                      wide: true,
+                      value:
+                        commercial.interests.length > 0 ? (
+                          <ul className="flex flex-wrap gap-1.5">
+                            {commercial.interests.map((interest) => (
+                              <li key={interest}>
+                                <Badge>{t.interests[interest]}</Badge>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null,
+                    },
+                    {
+                      label: t.fields.notes,
+                      wide: true,
+                      value: commercial.notes ? (
+                        <span className="whitespace-pre-line">{commercial.notes}</span>
                       ) : null,
-                  },
-                  {
-                    label: t.fields.notes,
-                    wide: true,
-                    value: client.commercial.notes ? (
-                      <span className="whitespace-pre-line">{client.commercial.notes}</span>
-                    ) : null,
-                  },
-                ]}
-              />
-              <p className="text-xs text-ink-faint">
-                {client.commercial.updatedBy?.name
-                  ? format(t.sheet.updatedBy, {
-                      name: client.commercial.updatedBy.name,
-                      date: formatDateTime(locale, client.commercial.updatedAt),
-                    })
-                  : format(t.sheet.updatedAt, { date: formatDateTime(locale, client.commercial.updatedAt) })}
-              </p>
-            </div>
-          }
-          renderFields={(fields) => <CommercialFields fields={fields} t={t} />}
-        />
+                    },
+                  ]}
+                />
+                <p className="text-xs text-ink-faint">
+                  {commercial.updatedBy?.name
+                    ? format(t.sheet.updatedBy, {
+                        name: commercial.updatedBy.name,
+                        date: formatDateTime(locale, commercial.updatedAt),
+                      })
+                    : format(t.sheet.updatedAt, { date: formatDateTime(locale, commercial.updatedAt) })}
+                </p>
+              </div>
+            }
+            renderFields={(fields) => <CommercialFields fields={fields} t={t} />}
+          />
+        ) : null}
 
         <EditableCard
           {...card}

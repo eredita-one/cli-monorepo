@@ -178,6 +178,21 @@ passa a sua configuração:
     assinadas, o navegador faz o PUT direto ao armazenamento (XHR, com progresso, sem
     `Content-Type`) e outra Server Action registra; os links de leitura (~1 min) são pedidos
     no clique. O armazenamento precisa liberar o CORS do painel para o PUT;
+  - **Relações** (`/relationships`): pais, filhos, cônjuge (com uniões anteriores), tutela e
+    representação, agrupadas pelo vínculo visto do lado do cliente. Cada linha mostra a pessoa,
+    os dados do vínculo e, se ela também é cliente, o número, a situação e o link da ficha; o
+    nome abre `/relationships/[relationshipId]`, a página da pessoa vinculada: cabeçalho (vínculo,
+    número fiscal principal e, se ela é cliente, número, situação e link da ficha), os mesmos cartões
+    de dados da aba Dados (sem os dados comerciais; gravar exige ver + editar clientes +
+    `relationships.view`, não o `.manage`) e a seção Documentos (as permissões de documentos da aba
+    Documentos, mais `relationships.view`). Componentes e Server Actions de dados e documentos são os
+    do cliente, parametrizados por `PartySubject` (`{ clientId, relationshipId? }`: sem
+    `relationshipId`, rotas `/:id/...`; com ele, `/:id/relationships/:relationshipId/party/...`).
+    Relação removida: aviso `PARTY_RELATIONSHIP_NOT_FOUND` com o link de volta às Relações. Adicionar (pessoa já cadastrada pela busca ou pessoa nova, com os
+    avisos de número fiscal e de mesmo nome), editar os dados e remover. Permissões: ver
+    `admin.clients.relationships.view`; criar `.manage` + `admin.clients.edit`; alterar e
+    remover `.manage`. Regras e códigos de erro em `@repo/validation/relationships`;
+    `PARTY_RELATIONSHIP_LIMIT` tem um texto por `details.reason` (`parents`, `currentUnion`);
   - **Imóveis, Serviços, Fiscal, Jornada**: cartão "em desenvolvimento" (rota `[tab]`).
     Quando o módulo vier, crie a pasta da aba e tire o `upcoming` em `[id]/tabs.ts`;
   - **Auditoria** (`/audit`), a última aba: quem mudou o quê e quando no cliente, em três

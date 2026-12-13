@@ -32,7 +32,7 @@ import {
   ListItemHeader,
   NaturalIdentityFields,
   NotesFields,
-  TaxIdentifierFields,
+  TaxIdentifierListFields,
 } from "../_components/sections";
 import type { AnyFields, ClientsText, ErrorsText, ListIntents } from "../_components/types";
 
@@ -153,7 +153,6 @@ function CreateForm({
     const rule = TAX_IDENTIFIER_CATALOG[taxType];
     return rule.partyType === type && (canChangeSensitive || !rule.sensitive);
   });
-  const taxIdentifiers = f.taxIdentifiers!.getFieldList();
   const addresses = f.addresses!.getFieldList();
   const natural = type === "NATURAL_PERSON";
 
@@ -222,44 +221,7 @@ function CreateForm({
           title={t.sections.taxIdentifiers}
           description={natural && !canChangeSensitive ? t.hints.sensitiveTaxIdentifiers : undefined}
         >
-          <div className="space-y-3">
-            {taxIdentifiers.length === 0 ? <p className="text-xs text-ink-faint">{t.hints.noTaxIdentifiers}</p> : null}
-            {taxIdentifiers.map((item, index) => (
-              <div key={item.key} className="rounded-lg border border-line-soft p-3">
-                <ListItemHeader
-                  title={format(t.values.taxIdentifierItem, { n: index + 1 })}
-                  removeLabel={t.actions.remove}
-                  onRemove={() => lists.remove({ name: f.taxIdentifiers!.name, index })}
-                />
-                <TaxIdentifierFields
-                  fields={item.getFieldset() as AnyFields}
-                  t={t}
-                  types={taxIdentifierTypes}
-                  takenBy={state?.takenBy}
-                />
-              </div>
-            ))}
-            {taxIdentifiers.length < taxIdentifierTypes.length ? (
-              <button
-                type="button"
-                onClick={() =>
-                  lists.insert({
-                    name: f.taxIdentifiers!.name,
-                    defaultValue: {
-                      // Já sugere um tipo que ainda não está na lista (um de cada).
-                      type: taxIdentifierTypes.find(
-                        (taxType) => !taxIdentifiers.some((entry) => entry.getFieldset().type?.value === taxType),
-                      ),
-                    },
-                  })
-                }
-                className={buttonClass("outline", "sm")}
-              >
-                <Plus aria-hidden />
-                {t.actions.addTaxIdentifier}
-              </button>
-            ) : null}
-          </div>
+          <TaxIdentifierListFields list={f.taxIdentifiers!} form={lists} t={t} types={taxIdentifierTypes} takenBy={state?.takenBy} />
         </FormSection>
 
         <FormSection title={t.sections.addresses} description={t.hints.firstIsPrimary}>

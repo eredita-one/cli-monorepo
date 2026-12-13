@@ -9,6 +9,7 @@ import {
   type LucideIcon,
   Plane,
   ScrollText,
+  Users,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -19,6 +20,7 @@ import { CLIENT_TABS, type ClientTabId } from "./tabs";
 const ICONS: Record<ClientTabId, LucideIcon> = {
   data: UserRound,
   documents: FileText,
+  relationships: Users,
   properties: Home,
   services: BriefcaseBusiness,
   fiscal: Landmark,

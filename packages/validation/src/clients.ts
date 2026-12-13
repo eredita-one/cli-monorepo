@@ -346,6 +346,50 @@ const legalEntity = z
 export const createClientSchema = z.discriminatedUnion("type", [naturalPerson, legalEntity]);
 export type CreateClientValue = z.infer<typeof createClientSchema>;
 
+// ─── Pessoa nova criada junto com uma relação ────────────────────────────────
+
+/*
+ * `newParty` do cadastro de relações (`NewRelatedPartyDto`): os mesmos campos do cliente,
+ * sem endereços (vão depois, pela ficha da pessoa vinculada) nem dados comerciais (a
+ * pessoa não vira cliente). `confirmPossibleDuplicate`: "criar mesmo assim" depois do
+ * aviso CLIENT_POSSIBLE_DUPLICATE.
+ */
+const newNaturalParty = z
+  .object({
+    type: z.literal("NATURAL_PERSON"),
+    ...naturalIdentity,
+    ...birth,
+    ...civil,
+    ...contact,
+    ...notes,
+    taxIdentifiers: lists.taxIdentifiers,
+    confirmPossibleDuplicate: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    identityRules(value, ctx);
+    birthRules(value, ctx);
+    taxIdentifierListRules("NATURAL_PERSON", value.taxIdentifiers, ctx);
+  }, ALWAYS);
+
+const newLegalParty = z
+  .object({
+    type: z.literal("LEGAL_ENTITY"),
+    ...legalIdentity,
+    ...contact,
+    ...notes,
+    taxIdentifiers: lists.taxIdentifiers,
+    confirmPossibleDuplicate: z.boolean().optional(),
+  })
+  .superRefine((value, ctx) => {
+    taxIdentifierListRules("LEGAL_ENTITY", value.taxIdentifiers, ctx);
+  }, ALWAYS);
+
+export const newPartySchema = z.discriminatedUnion("type", [newNaturalParty, newLegalParty]);
+export type NewPartyValue = z.infer<typeof newPartySchema>;
+
+/** Peças internas reaproveitadas por `relationships.ts` (não são parte da API das telas). */
+export const schemaParts = { date, pastDate, country, text, enumOf, report, latestToday, OLDEST_DATE, ALWAYS };
+
 // ─── Editar uma seção da ficha ────────────────────────────────────────────────
 
 /**

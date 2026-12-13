@@ -363,7 +363,9 @@
     "NOT_FOUND": "Resource not found.",
     "TOO_MANY_REQUESTS": "Too many requests. Try again shortly.",
     "INTERNAL_ERROR": "Internal service error. Try again shortly.",
-    "UNKNOWN": "The operation couldn't be completed."
+    "UNKNOWN": "The operation couldn't be completed.",
+    "PARTY_RELATIONSHIP_LIMIT_parents": "This person already has two parents on record.",
+    "PARTY_RELATIONSHIP_LIMIT_currentUnion": "One of the two people already has a current union: set an end date on the current one before adding another."
   },
   "permissions": {
     "admin.clients.view": "View client portfolio and records",
@@ -694,7 +696,10 @@
       "primaryAddress": "Primary address changed.",
       "deactivated": "Client deactivated.",
       "reactivated": "Client reactivated.",
-      "consultantChanged": "Consultant updated."
+      "consultantChanged": "Consultant updated.",
+      "relationshipAdded": "Relationship added.",
+      "relationshipSaved": "Relationship saved.",
+      "relationshipRemoved": "Relationship removed."
     },
     "validation": {
       "required": "Required field.",
@@ -736,6 +741,7 @@
       "label": "Client sheet sections",
       "data": "Details",
       "documents": "Documents",
+      "relationships": "Relationships",
       "audit": "Audit log",
       "properties": "Properties",
       "services": "Services",
@@ -1032,6 +1038,108 @@
       "reactivate": "Reactivate client",
       "reactivating": "Reactivating…",
       "inactiveHint": "The client is inactive: you can reactivate them."
+    },
+    "relationships": {
+      "title": "Relationships",
+      "intro": "The client's parents, children, spouse, guardianship and representation.",
+      "add": "Add relationship",
+      "empty": "No relationships recorded.",
+      "emptyHint": "Family members, guardians and representatives linked to the client appear here.",
+      "relations": {
+        "PARENT": "Parent",
+        "CHILD": "Child",
+        "SPOUSE": "Spouse / partner",
+        "GUARDIAN": "Legal guardian",
+        "WARD": "Ward",
+        "REPRESENTATIVE": "Representative",
+        "REPRESENTED": "Represented person"
+      },
+      "groups": {
+        "parents": "Parents",
+        "children": "Children",
+        "union": "Current union",
+        "previousUnions": "Previous unions",
+        "guardians": "Legal guardians",
+        "wards": "People under guardianship",
+        "representatives": "Representatives",
+        "represented": "Represented people"
+      },
+      "fields": {
+        "startDate": "Start",
+        "endDate": "End",
+        "unionType": "Union type",
+        "propertyRegime": "Property regime",
+        "country": "Country of registration",
+        "description": "Scope of representation"
+      },
+      "unionTypes": {
+        "MARRIAGE": "Marriage",
+        "STABLE_UNION": "Stable union",
+        "CIVIL_UNION": "Civil union"
+      },
+      "values": {
+        "born": "Born {date}",
+        "period": "From {start} to {end}",
+        "since": "Since {date}",
+        "until": "Until {date}",
+        "ended": "Ended",
+        "current": "Current"
+      },
+      "client": {
+        "number": "Client no. {number}",
+        "open": "Open client sheet"
+      },
+      "actions": {
+        "open": "Open {name}'s sheet",
+        "edit": "Edit the relationship with {name}",
+        "remove": "Remove the relationship with {name}"
+      },
+      "dialogs": {
+        "add": "Add relationship",
+        "edit": "Edit relationship",
+        "remove": "Remove relationship",
+        "removeBody": "Remove the relationship with {name} ({relation})? Use this only for a mistaken entry: to end a union or a guardianship, set the end date."
+      },
+      "form": {
+        "relation": "Who is this person to the client?",
+        "person": "Person",
+        "modeExisting": "Existing person",
+        "modeNew": "New person",
+        "selected": "Selected person",
+        "change": "Change",
+        "personType": "Person type",
+        "details": "Relationship details",
+        "noDetails": "This type of relationship has no other details.",
+        "naturalOnly": "Parent, child, spouse and guardianship apply only between individuals.",
+        "chooseRelationFirst": "Choose the relationship first.",
+        "pickPerson": "Pick a person from the results.",
+        "submit": "Add relationship",
+        "submitting": "Adding…",
+        "choose": "Select"
+      },
+      "match": {
+        "title": "Person already registered",
+        "body": "This {document} belongs to {name}.",
+        "question": "Do you want to link the relationship to this person?",
+        "keepData": "The person's existing data stays as it is; what was entered for the new person is not applied.",
+        "link": "Use this person",
+        "dontLink": "Back to the form"
+      },
+      "duplicate": {
+        "title": "Possible duplicate",
+        "body": "A person with the same name already exists. Pick the right one, or create the new person anyway:",
+        "useThis": "Use this one",
+        "createAnyway": "Create anyway",
+        "cancel": "Back to the form",
+        "born": "born {date}",
+        "isClient": "already a client",
+        "notClient": "not a client"
+      },
+      "page": {
+        "kicker": "Linked person",
+        "back": "Back to relationships",
+        "documents": "Documents"
+      }
     }
   }
 }

@@ -9,16 +9,17 @@ import { PendingButton } from "@repo/ui/form";
 import { taxIdentifierSchema } from "@repo/validation/clients";
 import {
   availableTaxIdentifierTypes,
+  type PersonType,
   TAX_IDENTIFIER_CATALOG,
   type TaxIdentifierType,
 } from "@repo/validation/tax-identifiers";
 import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useState } from "react";
-import type { Client, TaxIdentifier } from "@/lib/clients-api";
+import type { PartySubject, TaxIdentifier } from "@/lib/clients-api";
 import { removeTaxIdentifierAction, saveTaxIdentifierAction } from "../actions";
 import { FormErrorBanner, useActionFeedback } from "../_components/feedback";
 import { ConfirmForm } from "../_components/inline-actions";
-import { SheetCard } from "../_components/section-card";
+import { SheetCard, SubjectFields, subjectHidden } from "../_components/section-card";
 import { TaxIdentifierFields } from "../_components/sections";
 import type { AnyFields, ClientsText, ErrorsText } from "../_components/types";
 
@@ -33,14 +34,19 @@ type Dialog =
  * sensíveis mascarados, sem editar nem remover).
  */
 export function TaxIdentifiersCard({
-  client,
+  subject,
+  type,
+  taxIdentifiers,
   locale,
   t,
   errors,
   canEdit,
   canChangeSensitive,
 }: {
-  client: Client;
+  /** De quem são os números: o cliente ou a pessoa vinculada. */
+  subject: PartySubject;
+  type: PersonType;
+  taxIdentifiers: TaxIdentifier[];
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -50,11 +56,11 @@ export function TaxIdentifiersCard({
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
   const addable = availableTaxIdentifierTypes(
-    client.type,
-    client.taxIdentifiers.map(({ type }) => type),
+    type,
+    taxIdentifiers.map((item) => item.type),
     canChangeSensitive,
   );
-  const hidden = { lang: locale, clientId: client.id };
+  const hidden = subjectHidden(locale, subject);
 
   return (
     <SheetCard
@@ -68,11 +74,11 @@ export function TaxIdentifiersCard({
         ) : undefined
       }
     >
-      {client.taxIdentifiers.length === 0 ? (
+      {taxIdentifiers.length === 0 ? (
         <p className="text-sm text-ink-faint">{t.hints.noTaxIdentifiers}</p>
       ) : (
         <ul className="divide-y divide-line-soft">
-          {client.taxIdentifiers.map((item) => {
+          {taxIdentifiers.map((item) => {
             const rule = TAX_IDENTIFIER_CATALOG[item.type];
             const changeable = canEdit && !item.masked && (canChangeSensitive || !rule.sensitive);
             return (
@@ -121,7 +127,7 @@ export function TaxIdentifiersCard({
         {dialog?.kind === "add" || dialog?.kind === "edit" ? (
           <TaxIdentifierForm
             key={dialog.kind === "edit" ? dialog.item.id : "new"}
-            clientId={client.id}
+            subject={subject}
             item={dialog.kind === "edit" ? dialog.item : undefined}
             types={addable}
             locale={locale}
@@ -160,7 +166,7 @@ export function TaxIdentifiersCard({
 }
 
 function TaxIdentifierForm({
-  clientId,
+  subject,
   item,
   types,
   locale,
@@ -168,7 +174,7 @@ function TaxIdentifierForm({
   errors,
   onDone,
 }: {
-  clientId: string;
+  subject: PartySubject;
   /** Sem ele, é um número novo. */
   item?: TaxIdentifier;
   types: TaxIdentifierType[];
@@ -200,7 +206,7 @@ function TaxIdentifierForm({
   return (
     <form {...getFormProps(form)} action={action} className="space-y-4">
       <input type="hidden" name="lang" value={locale} />
-      <input type="hidden" name="clientId" value={clientId} />
+      <SubjectFields subject={subject} />
       {item ? <input type="hidden" name="taxIdentifierId" value={item.id} /> : null}
       <FormErrorBanner state={state} hasFieldErrors={Object.keys(form.allErrors).length > 0} t={t} errors={errors} />
       <TaxIdentifierFields

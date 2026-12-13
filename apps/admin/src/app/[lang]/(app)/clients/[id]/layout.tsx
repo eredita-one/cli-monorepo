@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/auth";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
-import { canManagePortfolio, canViewClientAudit, canViewClientDocuments } from "@/lib/access";
+import { canManagePortfolio, canViewClientAudit, canViewClientDocuments, canViewRelationships } from "@/lib/access";
 import { clientsApi } from "@/lib/clients-api";
 import { load } from "@/lib/server";
 import { loadClient } from "./client-data";
@@ -44,6 +44,7 @@ async function ClientFrame({ locale, params }: { locale: Locale; params: Promise
     // Abas com permissão própria só aparecem para quem a tem.
     hidden: [
       ...(canViewClientDocuments(user) ? [] : (["documents"] as const)),
+      ...(canViewRelationships(user) ? [] : (["relationships"] as const)),
       ...(canViewClientAudit(user) ? [] : (["audit"] as const)),
     ],
   };
@@ -74,7 +75,7 @@ function HeaderSkeleton({ label }: { label: string }) {
         </span>
       </div>
       <div className="flex gap-4 border-b border-line pb-3">
-        {[56, 80, 64, 60, 64, 48, 56].map((width, index) => (
+        {[56, 80, 72, 64, 60, 64, 48, 56].map((width, index) => (
           <span key={index} className="h-4 rounded bg-line" style={{ width }} />
         ))}
       </div>

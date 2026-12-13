@@ -16,7 +16,7 @@ import {
 } from "@repo/validation/party-documents";
 import { AlertCircle, Upload, X } from "lucide-react";
 import { type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
-import type { PartyDocument } from "@/lib/clients-api";
+import type { PartyDocument, PartySubject } from "@/lib/clients-api";
 import { requestDocumentUploadsAction, saveDocumentUploadAction } from "../../actions";
 import {
   type DocumentFormValues,
@@ -61,7 +61,7 @@ const PARALLEL_UPLOADS = 3;
  * e outra Server Action registra. Fechar o modal no meio cancela os envios.
  */
 export function UploadForm({
-  clientId,
+  subject,
   document,
   canSensitive,
   locale,
@@ -69,7 +69,8 @@ export function UploadForm({
   errors,
   onDone,
 }: {
-  clientId: string;
+  /** De quem são os documentos: o cliente ou a pessoa vinculada. */
+  subject: PartySubject;
   /** Documento que recebe os arquivos; sem ele, é um documento novo. */
   document?: PartyDocument;
   /** Pode informar números sensíveis (`admin.clients.sensitive.view`). */
@@ -244,7 +245,7 @@ export function UploadForm({
 
     const tickets = await requestDocumentUploadsAction({
       lang: locale,
-      clientId,
+      ...subject,
       files: files.map(({ file }) => ({
         fileName: file.name,
         contentType: contentTypeOf(file) ?? file.type,
@@ -263,8 +264,8 @@ export function UploadForm({
     const uploaded = files.map(({ file }, index) => ({ uploadKey: tickets.data[index]!.uploadKey, fileName: file.name }));
     const saved = await saveDocumentUploadAction(
       document
-        ? { lang: locale, clientId, documentId: document.id, files: uploaded }
-        : { lang: locale, clientId, type: type as PartyDocumentType, details: details(), files: uploaded },
+        ? { lang: locale, ...subject, documentId: document.id, files: uploaded }
+        : { lang: locale, ...subject, type: type as PartyDocumentType, details: details(), files: uploaded },
     );
     if (!saved.ok) return fail(saved.error, files);
     toast.success(document ? a.flash.filesAdded : a.flash.added);

@@ -363,7 +363,9 @@
     "NOT_FOUND": "Recurso no encontrado.",
     "TOO_MANY_REQUESTS": "Demasiadas solicitudes. Inténtalo de nuevo en unos instantes.",
     "INTERNAL_ERROR": "Error interno del servicio. Inténtalo de nuevo en unos instantes.",
-    "UNKNOWN": "No se pudo completar la operación."
+    "UNKNOWN": "No se pudo completar la operación.",
+    "PARTY_RELATIONSHIP_LIMIT_parents": "Esta persona ya tiene dos progenitores registrados.",
+    "PARTY_RELATIONSHIP_LIMIT_currentUnion": "Una de las dos personas ya tiene una unión vigente: indica la fecha de fin de la actual antes de registrar otra."
   },
   "permissions": {
     "admin.clients.view": "Ver cartera y ficha de los clientes",
@@ -694,7 +696,10 @@
       "primaryAddress": "Dirección principal cambiada.",
       "deactivated": "Cliente inactivado.",
       "reactivated": "Cliente reactivado.",
-      "consultantChanged": "Consultor actualizado."
+      "consultantChanged": "Consultor actualizado.",
+      "relationshipAdded": "Relación agregada.",
+      "relationshipSaved": "Relación guardada.",
+      "relationshipRemoved": "Relación eliminada."
     },
     "validation": {
       "required": "Campo obligatorio.",
@@ -736,6 +741,7 @@
       "label": "Secciones de la ficha",
       "data": "Datos",
       "documents": "Documentos",
+      "relationships": "Relaciones",
       "audit": "Auditoría",
       "properties": "Inmuebles",
       "services": "Servicios",
@@ -1032,6 +1038,108 @@
       "reactivate": "Reactivar cliente",
       "reactivating": "Reactivando…",
       "inactiveHint": "El cliente está inactivo: puede reactivarlo."
+    },
+    "relationships": {
+      "title": "Relaciones",
+      "intro": "Progenitores, hijos, cónyuge, tutela y representación del cliente.",
+      "add": "Agregar relación",
+      "empty": "No hay relaciones registradas.",
+      "emptyHint": "Aquí aparecen los familiares, tutores y representantes vinculados al cliente.",
+      "relations": {
+        "PARENT": "Progenitor/a",
+        "CHILD": "Hijo/a",
+        "SPOUSE": "Cónyuge / pareja",
+        "GUARDIAN": "Tutor/a",
+        "WARD": "Tutelado/a",
+        "REPRESENTATIVE": "Representante",
+        "REPRESENTED": "Representado/a"
+      },
+      "groups": {
+        "parents": "Progenitores",
+        "children": "Hijos",
+        "union": "Unión vigente",
+        "previousUnions": "Uniones anteriores",
+        "guardians": "Tutores",
+        "wards": "Personas bajo tutela",
+        "representatives": "Representantes",
+        "represented": "Personas representadas"
+      },
+      "fields": {
+        "startDate": "Inicio",
+        "endDate": "Fin",
+        "unionType": "Tipo de unión",
+        "propertyRegime": "Régimen económico",
+        "country": "País de registro",
+        "description": "Alcance de la representación"
+      },
+      "unionTypes": {
+        "MARRIAGE": "Matrimonio",
+        "STABLE_UNION": "Unión de hecho",
+        "CIVIL_UNION": "Unión civil"
+      },
+      "values": {
+        "born": "Nac. el {date}",
+        "period": "Del {start} al {end}",
+        "since": "Desde el {date}",
+        "until": "Hasta el {date}",
+        "ended": "Finalizada",
+        "current": "Vigente"
+      },
+      "client": {
+        "number": "Cliente n.º {number}",
+        "open": "Abrir ficha del cliente"
+      },
+      "actions": {
+        "open": "Abrir la ficha de {name}",
+        "edit": "Editar la relación con {name}",
+        "remove": "Eliminar la relación con {name}"
+      },
+      "dialogs": {
+        "add": "Agregar relación",
+        "edit": "Editar relación",
+        "remove": "Eliminar relación",
+        "removeBody": "¿Eliminar la relación con {name} ({relation})? Úsalo solo para un registro erróneo: para cerrar una unión o una tutela, indica la fecha de fin."
+      },
+      "form": {
+        "relation": "¿Quién es esta persona para el cliente?",
+        "person": "Persona",
+        "modeExisting": "Persona ya registrada",
+        "modeNew": "Persona nueva",
+        "selected": "Persona elegida",
+        "change": "Cambiar",
+        "personType": "Tipo de persona",
+        "details": "Datos de la relación",
+        "noDetails": "Este tipo de relación no tiene más datos.",
+        "naturalOnly": "El parentesco, la unión y la tutela solo valen entre personas físicas.",
+        "chooseRelationFirst": "Elige primero la relación.",
+        "pickPerson": "Elige una persona de los resultados.",
+        "submit": "Agregar relación",
+        "submitting": "Agregando…",
+        "choose": "Elegir"
+      },
+      "match": {
+        "title": "Persona ya registrada",
+        "body": "Este {document} pertenece a {name}.",
+        "question": "¿Quieres vincular la relación a esta persona?",
+        "keepData": "Los datos ya registrados de la persona no cambian; lo escrito para la persona nueva no se aplica.",
+        "link": "Usar esta persona",
+        "dontLink": "Volver al formulario"
+      },
+      "duplicate": {
+        "title": "Posible duplicado",
+        "body": "Ya existe una persona con el mismo nombre. Elige la correcta o crea la nueva de todos modos:",
+        "useThis": "Usar esta",
+        "createAnyway": "Crear de todos modos",
+        "cancel": "Volver al formulario",
+        "born": "nac. el {date}",
+        "isClient": "ya es cliente",
+        "notClient": "no es cliente"
+      },
+      "page": {
+        "kicker": "Persona vinculada",
+        "back": "Volver a las relaciones",
+        "documents": "Documentos"
+      }
     }
   }
 }

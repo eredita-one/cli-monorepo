@@ -8,9 +8,27 @@ import { PendingButton } from "@repo/ui/form";
 import { CLIENT_SECTIONS, type ClientSection } from "@repo/validation/clients";
 import { Pencil } from "lucide-react";
 import { type ReactNode, startTransition, useActionState, useState } from "react";
+import type { PartySubject } from "@/lib/clients-api";
 import { updateClientSectionAction } from "../actions";
 import { FormErrorBanner, useActionFeedback } from "./feedback";
 import type { AnyFields, ClientsText, ErrorsText, FormDefaults, ListIntents } from "./types";
+
+/** Campos ocultos que dizem à ação de quem são os dados (cliente ou pessoa vinculada). */
+export function SubjectFields({ subject }: { subject: PartySubject }) {
+  return (
+    <>
+      <input type="hidden" name="clientId" value={subject.clientId} />
+      {subject.relationshipId ? <input type="hidden" name="relationshipId" value={subject.relationshipId} /> : null}
+    </>
+  );
+}
+
+/** Campos ocultos de uma ação sobre os dados do sujeito (idioma e ids). */
+export const subjectHidden = (locale: string, subject: PartySubject): Record<string, string> => ({
+  lang: locale,
+  clientId: subject.clientId,
+  ...(subject.relationshipId ? { relationshipId: subject.relationshipId } : {}),
+});
 
 /** Cartão da ficha: título, ações e conteúdo. */
 export function SheetCard({
@@ -42,7 +60,7 @@ export function SheetCard({
 export function EditableCard({
   section,
   title,
-  clientId,
+  subject,
   locale,
   t,
   errors,
@@ -54,7 +72,8 @@ export function EditableCard({
 }: {
   section: ClientSection;
   title: string;
-  clientId: string;
+  /** De quem é a seção: o cliente ou a pessoa vinculada a ele. */
+  subject: PartySubject;
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -86,7 +105,7 @@ export function EditableCard({
       {editing ? (
         <SectionEditForm
           section={section}
-          clientId={clientId}
+          subject={subject}
           locale={locale}
           t={t}
           errors={errors}
@@ -103,7 +122,7 @@ export function EditableCard({
 
 function SectionEditForm({
   section,
-  clientId,
+  subject,
   locale,
   t,
   errors,
@@ -112,7 +131,7 @@ function SectionEditForm({
   onDone,
 }: {
   section: ClientSection;
-  clientId: string;
+  subject: PartySubject;
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -122,7 +141,7 @@ function SectionEditForm({
 }) {
   const [state, action, pending] = useActionState(updateClientSectionAction, null);
   const [form, fields] = useForm({
-    id: `client-${section}`,
+    id: `${subject.relationshipId ? "related" : "client"}-${section}`,
     lastResult: state?.result,
     // O schema muda com a seção; os valores iniciais vêm da ficha (já no formato do campo).
     defaultValue: defaultValue as never,
@@ -140,7 +159,7 @@ function SectionEditForm({
   return (
     <form {...getFormProps(form)} action={action} className="space-y-4">
       <input type="hidden" name="lang" value={locale} />
-      <input type="hidden" name="clientId" value={clientId} />
+      <SubjectFields subject={subject} />
       <input type="hidden" name="section" value={section} />
       <FormErrorBanner state={state} hasFieldErrors={Object.keys(form.allErrors).length > 0} t={t} errors={errors} />
       {renderFields(fields as unknown as AnyFields, form)}
