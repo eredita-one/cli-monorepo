@@ -15,11 +15,10 @@ import {
   LegalIdentityFields,
   NaturalIdentityFields,
   NotesFields,
-  ParentsFields,
 } from "../_components/sections";
 import type { ClientsText, ErrorsText } from "../_components/types";
 import { AddressesCard } from "./addresses-card";
-import { DocumentsCard } from "./documents-card";
+import { TaxIdentifiersCard } from "./tax-identifiers-card";
 
 type Props = {
   client: Client;
@@ -35,7 +34,7 @@ const v = (value: string | null) => value ?? undefined;
 
 /**
  * Aba "Dados" da ficha: cartões por seção, cada um com o seu "Editar", inclusive os
- * documentos de identificação (CPF, codice fiscale, passaporte…) e os endereços. O
+ * números fiscais (CPF, CNPJ, codice fiscale, partita IVA) e os endereços. O
  * cabeçalho e as abas ficam no layout; a aba Documentos é o repositório de arquivos
  * pessoais (nome do documento + arquivo). Os dados sensíveis sem permissão aparecem como
  * "Restrito".
@@ -90,7 +89,10 @@ export function ClientSheet(props: Props) {
                 birthDate: v(client.birthDate),
                 birthCountry: v(client.birthCountry),
                 birthCity: v(client.birthCity),
-                nationalities: client.nationalities,
+                deathDate: v(client.deathDate),
+                deathCountry: v(client.deathCountry),
+                deathCity: v(client.deathCity),
+                citizenships: client.citizenships,
               }}
               view={
                 <InfoList
@@ -100,13 +102,16 @@ export function ClientSheet(props: Props) {
                     { label: t.fields.birthDate, value: date(client.birthDate) },
                     { label: t.fields.birthCountry, value: country(client.birthCountry) },
                     { label: t.fields.birthCity, value: client.birthCity },
+                    { label: t.fields.deathDate, value: date(client.deathDate) },
+                    { label: t.fields.deathCountry, value: country(client.deathCountry) },
+                    { label: t.fields.deathCity, value: client.deathCity },
                     {
-                      label: t.fields.nationalities,
+                      label: t.fields.citizenships,
                       wide: true,
                       value:
-                        client.nationalities.length > 0 ? (
+                        client.citizenships.length > 0 ? (
                           <ul className="flex flex-wrap gap-1.5">
-                            {client.nationalities.map((item) => (
+                            {client.citizenships.map((item) => (
                               <li key={item.country}>
                                 <Badge>
                                   {countryName(item.country, locale)} · {t.acquisitions[item.acquisition]}
@@ -127,11 +132,7 @@ export function ClientSheet(props: Props) {
               canEdit={canEdit && canChangeSensitive && !restricted}
               section="civil"
               title={t.sections.civil}
-              defaultValue={{
-                maritalStatus: v(client.maritalStatus),
-                propertyRegime: v(client.propertyRegime),
-                marriageCountry: v(client.marriageCountry),
-              }}
+              defaultValue={{ maritalStatus: v(client.maritalStatus) }}
               view={
                 <InfoList
                   emptyLabel={empty}
@@ -142,38 +143,10 @@ export function ClientSheet(props: Props) {
                       value: client.maritalStatus ? t.maritalStatuses[client.maritalStatus] : null,
                       restricted,
                     },
-                    {
-                      label: t.fields.marriageCountry,
-                      value: country(client.marriageCountry),
-                      restricted,
-                    },
-                    {
-                      label: t.fields.propertyRegime,
-                      value: client.propertyRegime ? t.propertyRegimes[client.propertyRegime] : null,
-                      restricted,
-                      wide: true,
-                    },
                   ]}
                 />
               }
-              renderFields={(fields) => <CivilFields fields={fields} t={t} locale={locale} />}
-            />
-            <EditableCard
-              {...card}
-              section="parents"
-              title={t.sections.parents}
-              defaultValue={{ fatherName: v(client.fatherName), motherName: v(client.motherName) }}
-              view={
-                <InfoList
-                  emptyLabel={empty}
-                  restrictedLabel={t.values.restricted}
-                  items={[
-                    { label: t.fields.fatherName, value: client.fatherName },
-                    { label: t.fields.motherName, value: client.motherName },
-                  ]}
-                />
-              }
-              renderFields={(fields) => <ParentsFields fields={fields} t={t} />}
+              renderFields={(fields) => <CivilFields fields={fields} t={t} />}
             />
           </>
         ) : (
@@ -207,7 +180,6 @@ export function ClientSheet(props: Props) {
           title={t.sections.contact}
           defaultValue={{
             email: v(client.email),
-            mobilePhone: v(client.mobilePhone),
             phone: v(client.phone),
             preferredLanguage: v(client.preferredLanguage),
           }}
@@ -224,14 +196,6 @@ export function ClientSheet(props: Props) {
                     </a>
                   ) : null,
                   wide: true,
-                },
-                {
-                  label: t.fields.mobilePhone,
-                  value: client.mobilePhone ? (
-                    <a href={`tel:${client.mobilePhone}`} className="text-brand-700 hover:underline">
-                      {formatPhone(client.mobilePhone)}
-                    </a>
-                  ) : null,
                 },
                 {
                   label: t.fields.phone,
@@ -251,7 +215,7 @@ export function ClientSheet(props: Props) {
           renderFields={(fields) => <ContactFields fields={fields} t={t} locale={locale} />}
         />
 
-        <DocumentsCard
+        <TaxIdentifiersCard
           client={client}
           locale={locale}
           t={t}

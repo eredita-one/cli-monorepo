@@ -7,7 +7,12 @@ import { Suspense } from "react";
 import { requireUser } from "@/auth";
 import { Notice } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
-import { canAttachClientDocuments, canRemoveClientDocuments, canViewClientDocuments } from "@/lib/access";
+import {
+  canAttachClientDocuments,
+  canChangeSensitiveClientData,
+  canRemoveClientDocuments,
+  canViewClientDocuments,
+} from "@/lib/access";
 import { clientsApi } from "@/lib/clients-api";
 import { load } from "@/lib/server";
 import { DocumentsBrowser } from "./documents-browser";
@@ -18,8 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Aba "Documentos": o repositório de arquivos pessoais do cliente (tipo e nome do documento
- * + um ou mais arquivos). Permissões próprias: ver (`admin.documents.view`), enviar e
+ * Aba "Documentos": os documentos da parte (tipo, dados de emissão como número, emissor e
+ * validade, e um ou mais arquivos). Permissões próprias: ver (`admin.documents.view`), enviar e
  * editar (`.attach`), remover (`.remove`). Os documentos de identificação (CPF, codice
  * fiscale…) ficam na aba Dados.
  */
@@ -37,7 +42,7 @@ async function ClientDocuments({ locale, params }: { locale: Locale; params: Pro
   // A aba nem aparece sem a permissão; o endereço digitado mostra o aviso.
   if (!canViewClientDocuments(user)) return <Notice>{dict.common.noPermission}</Notice>;
 
-  const result = await load(() => clientsApi.attachments(id));
+  const result = await load(() => clientsApi.documents(id));
   if ("error" in result) {
     if (result.error === "not-found") notFound();
     return <Notice>{dict.common.noPermission}</Notice>;
@@ -46,13 +51,14 @@ async function ClientDocuments({ locale, params }: { locale: Locale; params: Pro
   return (
     <DocumentsBrowser
       clientId={id}
-      attachments={result.data}
+      documents={result.data}
       locale={locale}
       systemLabel={dict.common.system}
       t={dict.clients}
       errors={dict.errors}
       canAttach={canAttachClientDocuments(user)}
       canRemove={canRemoveClientDocuments(user)}
+      canSensitive={canChangeSensitiveClientData(user)}
       treeLabels={sharedMessages[locale].shell.tree}
     />
   );

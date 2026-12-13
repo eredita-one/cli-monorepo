@@ -12,13 +12,15 @@ import {
 import {
   Activity,
   BadgeCheck,
+  Briefcase,
   FileText,
+  Hash,
   type LucideIcon,
   MapPin,
-  Paperclip,
   PencilLine,
   Settings,
   UserPlus,
+  Users,
   UserX,
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -32,9 +34,11 @@ const ICONS: Record<DescribedEvent["kind"], LucideIcon> = {
   created: UserPlus,
   updated: PencilLine,
   role: BadgeCheck,
+  taxIdentifier: Hash,
   document: FileText,
   address: MapPin,
-  attachment: Paperclip,
+  relationship: Users,
+  client: Briefcase,
   other: Activity,
 };
 

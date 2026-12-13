@@ -5,10 +5,10 @@ Monorepo pnpm com cinco apps Next.js 16 e os pacotes compartilhados entre eles.
 ```
 apps/
   landing/              site público                     → http://localhost:3000
-  contabil/             escritório contábil (TAX)        → http://localhost:3001
+  accounting/           escritório contábil (TAX)        → http://localhost:3001
   admin/                gestão interna (Eredità ONE)     → http://localhost:3002
-  consultor/            rede comercial (Eredità Partner) → http://localhost:3003
-  cliente/              portal do cliente (Private)      → http://localhost:3004
+  consultant/           rede comercial (Eredità Partner) → http://localhost:3003
+  client/               portal do cliente (Private)      → http://localhost:3004
 packages/
   auth/                 ponte com a api-backend (login, sessão, proxy)
   i18n/                 idiomas, proxy de idioma, carregador de dicionários
@@ -26,7 +26,7 @@ Use sempre **pnpm** (não npm/yarn).
 pnpm install
 pnpm dev               # os dois apps em paralelo
 pnpm dev:landing       # só a landing (porta 3000)
-pnpm dev:contabil      # só o contabil (porta 3001)
+pnpm dev:accounting     # só o accounting (porta 3001)
 pnpm build             # build de todos os apps
 pnpm lint              # lint de apps e pacotes
 pnpm typecheck         # checagem de tipos de apps e pacotes
@@ -49,7 +49,7 @@ Idiomas: italiano (`it`, **oficial e padrão**), português (`pt`), espanhol (`e
   é redirecionado (`src/proxy.ts` de cada app) para o idioma salvo no cookie ou, na
   falta dele, para o italiano. O idioma do navegador não é considerado.
 - O cookie só é gravado quando o usuário escolhe um idioma no seletor. Cada app tem o
-  seu cookie (`landing-locale`, `contabil-locale`); entre os apps, o idioma vai na URL.
+  seu cookie (`landing-locale`, `accounting-locale`); entre os apps, o idioma vai na URL.
 - A lista de idiomas e o padrão ficam em `packages/i18n/src/config.ts`. Adicionar um
   idioma: inclua-o ali, crie o `<idioma>.json` em cada app e acrescente-o em
   `packages/i18n/src/messages.ts`; o TypeScript aponta o que faltar.
@@ -69,7 +69,7 @@ const dict = await getDictionary();
 ```
 
 Client Components não leem o dicionário: recebem os textos por props (veja
-`apps/contabil/src/app/[lang]/login/_components/login-form.tsx`).
+`apps/accounting/src/app/[lang]/login/_components/login-form.tsx`).
 
 ### Página 404
 
@@ -100,7 +100,7 @@ passa a sua configuração:
   métricas, seção em card, "em construção") e `@repo/ui/dashboard/styles` (botões, tabela,
   campos).
 - **Workspace:** leva aos outros apps da equipe a que a pessoa tem acesso.
-  O endereço de cada um vem de `APP_URL_ADMIN`, `APP_URL_CONSULTOR` e `APP_URL_CONTABIL`
+  O endereço de cada um vem de `APP_URL_ADMIN`, `APP_URL_CONSULTANT` e `APP_URL_ACCOUNTING`
   (em desenvolvimento, as portas locais; em produção, app sem variável não aparece).
 - **Preferências:** `preferencesHref` põe "Preferências" no menu da conta (e na trilha e na
   busca). A página `(app)/preferences` de cada app usa o `PreferencesView`

@@ -6,16 +6,15 @@ import { sessionEndPath } from "@repo/auth/config";
 import { ApiError } from "@repo/auth/server";
 import type { Locale } from "@repo/i18n/config";
 import { setFlash } from "@repo/ui/flash";
-import { type AttachmentKind, attachmentSchema } from "@repo/validation/attachments";
 import {
   addressSchema,
   CLIENT_SECTIONS,
   createClientSchema,
-  documentSchema,
   formFieldName,
   isClientSection,
+  taxIdentifierSchema,
 } from "@repo/validation/clients";
-import { DOCUMENT_CATALOG } from "@repo/validation/documents";
+import { acceptedDocumentFields, PARTY_DOCUMENT_TYPES, type PartyDocumentType } from "@repo/validation/party-documents";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadDictionary } from "@/i18n/get-dictionary";
@@ -24,9 +23,12 @@ import {
   type ClientProfile,
   clientsApi,
   type CreateClientBody,
-  type DocumentMatch,
+  type ExistingClient,
   type FileDisposition,
+  type PartyDocumentChanges,
+  type PartyDocumentDetails,
   type PossibleDuplicate,
+  type TaxIdentifierMatch,
   type UploadedFile,
   type UploadRequest,
   type UploadTicket,
@@ -36,7 +38,7 @@ import type { CallResult, ClientFormState } from "./_components/types";
 
 // Server Actions do cadastro de clientes. Validam de novo com o mesmo schema do navegador
 // (@repo/validation), chamam a API e devolvem ao Conform os erros por campo (os da API
-// também: `documents.0.number` vira `documents[0].number`). Quem decide é a API.
+// também: `taxIdentifiers.0.value` vira `taxIdentifiers[0].value`). Quem decide é a API.
 
 /** Tira `undefined` e texto vazio (POST: ausente = não informado). */
 function compact<T extends Record<string, unknown>>(value: T): T {
@@ -78,10 +80,10 @@ function failure(
     }
     return { result: submission.reply({ fieldErrors }) };
   }
-  if (error.code === "PERSON_DOCUMENT_TAKEN") {
+  if (error.code === "TAX_IDENTIFIER_TAKEN") {
     const details = (error.details ?? {}) as { name?: string };
     return {
-      result: submission.reply({ fieldErrors: { [`${fieldPrefix}number`]: ["documentTaken"] } }),
+      result: submission.reply({ fieldErrors: { [`${fieldPrefix}value`]: ["taxIdentifierTaken"] } }),
       takenBy: details.name,
     };
   }
@@ -104,16 +106,16 @@ export async function createClientAction(
   const submission = parseWithZod(formData, { schema: createClientSchema });
   if (submission.status !== "success") return { result: submission.reply() };
 
-  // `nationalities` só existe na pessoa física.
-  const { documents, addresses, ...rest } = submission.value;
-  const { nationalities, ...profile } = rest as typeof rest & {
-    nationalities?: CreateClientBody["nationalities"];
+  // `citizenships` só existe na pessoa física.
+  const { taxIdentifiers, addresses, ...rest } = submission.value;
+  const { citizenships, ...profile } = rest as typeof rest & {
+    citizenships?: CreateClientBody["citizenships"];
   };
   const body: CreateClientBody = {
     ...compact(profile as Partial<ClientProfile> & { type: CreateClientBody["type"] }),
     ...(profile.type === "NATURAL_PERSON" ? { useSocialName: !!profile.useSocialName } : {}),
-    ...(nationalities?.length ? { nationalities } : {}),
-    ...(documents?.length ? { documents: documents.map(compact) } : {}),
+    ...(citizenships?.length ? { citizenships } : {}),
+    ...(taxIdentifiers?.length ? { taxIdentifiers: taxIdentifiers.map(compact) } : {}),
     ...(addresses?.length ? { addresses: addresses.map(compact) } : {}),
     ...(text(formData, "confirmPossibleDuplicate") === "true" ? { confirmPossibleDuplicate: true } : {}),
   };
@@ -124,13 +126,13 @@ export async function createClientAction(
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     if (error.status === 401) redirect(sessionEndPath(locale));
-    if (error.code === "PERSON_DOCUMENT_MATCH") {
-      const match = error.details as DocumentMatch;
-      // Marca o documento do tipo encontrado: só salva trocando-o (ou vinculando).
-      const index = (documents ?? []).findIndex((doc) => doc.type === match.documentType);
+    if (error.code === "TAX_IDENTIFIER_MATCH") {
+      const match = error.details as TaxIdentifierMatch;
+      // Marca o número do tipo encontrado: só salva trocando-o (ou vinculando).
+      const index = (taxIdentifiers ?? []).findIndex((item) => item.type === match.type);
       return {
         result: submission.reply({
-          fieldErrors: index >= 0 ? { [`documents[${index}].number`]: ["documentTaken"] } : {},
+          fieldErrors: index >= 0 ? { [`taxIdentifiers[${index}].value`]: ["taxIdentifierTaken"] } : {},
         }),
         match,
         takenBy: match.name,
@@ -145,7 +147,7 @@ export async function createClientAction(
   return flashAndOpen(locale, created.id, (t) => t.created);
 }
 
-/** "Vincular" do aviso de documento: a pessoa já cadastrada vira cliente. */
+/** "Vincular" do aviso de número fiscal: a pessoa já cadastrada vira cliente. */
 export async function linkClientAction(
   _state: ClientFormState,
   formData: FormData,
@@ -153,13 +155,15 @@ export async function linkClientAction(
   const locale = localeOf(formData);
   let linked: Client;
   try {
-    linked = await clientsApi.link(text(formData, "personId"));
+    linked = await clientsApi.link(text(formData, "partyId"));
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     if (error.status === 401) redirect(sessionEndPath(locale));
     // Virou cliente entre o aviso e o clique: abre a ficha que já existe.
-    const clientId = (error.details as { clientId?: string } | undefined)?.clientId;
-    if (error.code === "CLIENT_ALREADY_EXISTS" && clientId) redirect(`/${locale}/clients/${clientId}`);
+    const existing = error.details as Partial<ExistingClient> | undefined;
+    if (error.code === "CLIENT_ALREADY_EXISTS" && existing?.clientId) {
+      redirect(`/${locale}/clients/${existing.clientId}`);
+    }
     return { error: { code: error.code, details: error.details } };
   }
   return flashAndOpen(locale, linked.id, (t) => t.linked);
@@ -185,7 +189,7 @@ export async function updateClientSectionAction(
       const current = value[field];
       if (current !== undefined) return [field, current];
       if (field === "useSocialName") return [field, false];
-      if (field === "nationalities") return [field, []];
+      if (field === "citizenships") return [field, []];
       return [field, null];
     }),
   );
@@ -194,52 +198,35 @@ export async function updateClientSectionAction(
   return state;
 }
 
-// ─── Documentos ───────────────────────────────────────────────────────────────
+// ─── Números fiscais ──────────────────────────────────────────────────────────
 
-/** Adiciona (sem `documentId`) ou edita um documento. O tipo não muda na edição. */
-export async function saveDocumentAction(
+/** Adiciona (sem `taxIdentifierId`) ou edita o valor de um número fiscal. O tipo não muda. */
+export async function saveTaxIdentifierAction(
   _state: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
   const locale = localeOf(formData);
   const clientId = text(formData, "clientId");
-  const documentId = text(formData, "documentId");
-  const submission = parseWithZod(formData, { schema: documentSchema });
+  const taxIdentifierId = text(formData, "taxIdentifierId");
+  const submission = parseWithZod(formData, { schema: taxIdentifierSchema });
   if (submission.status !== "success") return { result: submission.reply() };
 
-  const { type, number, ...details } = submission.value;
-  const state = await call(locale, submission, () => {
-    if (!documentId) return clientsApi.addDocument(clientId, compact({ type, number, ...details }));
-    const withDetails = DOCUMENT_CATALOG[type].hasIssueDetails
-      ? {
-          issuingCountry: details.issuingCountry ?? null,
-          issuingAuthority: details.issuingAuthority ?? null,
-          issuingRegion: details.issuingRegion ?? null,
-          issueDate: details.issueDate ?? null,
-          expiryDate: details.expiryDate ?? null,
-        }
-      : {};
-    return clientsApi.updateDocument(clientId, documentId, { number, ...withDetails });
-  });
+  const { type, value } = submission.value;
+  const state = await call(locale, submission, () =>
+    taxIdentifierId
+      ? clientsApi.updateTaxIdentifier(clientId, taxIdentifierId, { value })
+      : clientsApi.addTaxIdentifier(clientId, { type, value }),
+  );
   if (state?.ok) refresh();
   return state;
 }
 
-export async function removeDocumentAction(
+export async function removeTaxIdentifierAction(
   _state: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
   return simple(formData, () =>
-    clientsApi.removeDocument(text(formData, "clientId"), text(formData, "documentId")),
-  );
-}
-
-export async function setPrimaryDocumentAction(
-  _state: ClientFormState,
-  formData: FormData,
-): Promise<ClientFormState> {
-  return simple(formData, () =>
-    clientsApi.setPrimaryDocument(text(formData, "clientId"), text(formData, "documentId")),
+    clientsApi.removeTaxIdentifier(text(formData, "clientId"), text(formData, "taxIdentifierId")),
   );
 }
 
@@ -332,7 +319,7 @@ const field = (item: unknown, key: string): unknown =>
   typeof item === "object" && item !== null ? (item as Record<string, unknown>)[key] : undefined;
 
 /** 1º passo do envio: uma URL assinada (10 min) por arquivo, na mesma ordem. */
-export async function requestAttachmentUploadsAction(input: {
+export async function requestDocumentUploadsAction(input: {
   lang: string;
   clientId: string;
   files: UploadRequest[];
@@ -347,32 +334,59 @@ export async function requestAttachmentUploadsAction(input: {
 }
 
 /**
- * Último passo: registra os arquivos já enviados num documento novo (`kind` e `name`) ou
- * num que já existe (`attachmentId`). A API confere cada arquivo antes de gravar.
+ * Dados de emissão vindos do navegador, só os que o tipo aceita (os outros não vão: a API
+ * responderia `notApplicable`). Texto vazio = não informado (`null` ao editar, para limpar).
+ * `omit`: campos que nem foram mostrados (ex.: número sensível sem permissão) e ficam de fora.
  */
-export async function saveAttachmentUploadAction(input: {
+function documentDetails(
+  type: string,
+  input: unknown,
+  { clear, omit = [] }: { clear: boolean; omit?: string[] },
+): Record<string, string | null> {
+  const known = (PARTY_DOCUMENT_TYPES as readonly string[]).includes(type);
+  const accepted: string[] = known ? acceptedDocumentFields(type as PartyDocumentType) : [];
+  const details: Record<string, string | null> = {};
+  for (const key of ["name", "number", "issuingCountry", "issuingAuthority", "issuingRegion", "issueDate", "expiryDate"]) {
+    if (omit.includes(key)) continue;
+    const value = asText(field(input, key)).trim();
+    // O detalhe (`name`) vale para todos os tipos.
+    if (key !== "name" && !accepted.includes(key)) {
+      if (clear) details[key] = null;
+      continue;
+    }
+    if (value) details[key] = value;
+    else if (clear) details[key] = null;
+  }
+  return details;
+}
+
+/**
+ * Último passo: registra os arquivos já enviados num documento novo (`type` e os dados de
+ * emissão) ou num que já existe (`documentId`). A API confere cada arquivo antes de gravar.
+ */
+export async function saveDocumentUploadAction(input: {
   lang: string;
   clientId: string;
-  attachmentId?: string;
-  kind?: AttachmentKind;
-  name?: string;
+  documentId?: string;
+  type?: PartyDocumentType;
+  details?: Record<string, string>;
   files: UploadedFile[];
 }): Promise<CallResult<null>> {
   const clientId = asText(input.clientId);
-  const attachmentId = asText(input.attachmentId);
+  const documentId = asText(input.documentId);
   const files = asList(input.files).map((item) => ({
     uploadKey: asText(field(item, "uploadKey")),
     fileName: asText(field(item, "fileName")),
   }));
   const result = await attemptCall(input.lang, async () => {
-    if (attachmentId) {
-      await clientsApi.addAttachmentFiles(clientId, attachmentId, files);
+    if (documentId) {
+      await clientsApi.addDocumentFiles(clientId, documentId, files);
       return null;
     }
-    // Tipo desconhecido vai como veio: a API recusa (VALIDATION_FAILED em `kind`).
-    const kind = asText(input.kind) as AttachmentKind;
-    const name = asText(input.name).trim();
-    await clientsApi.createAttachment(clientId, { kind, ...(name ? { name } : {}), files });
+    // Tipo desconhecido vai como veio: a API recusa (VALIDATION_FAILED em `type`).
+    const type = asText(input.type) as PartyDocumentType;
+    const details = documentDetails(type, input.details, { clear: false }) as PartyDocumentDetails;
+    await clientsApi.createDocument(clientId, { type, ...details, files });
     return null;
   });
   if (result.ok) refresh();
@@ -380,18 +394,18 @@ export async function saveAttachmentUploadAction(input: {
 }
 
 /** Link de leitura de um arquivo (~1 min), pedido na hora de abrir ou baixar. */
-export async function attachmentFileUrlAction(input: {
+export async function documentFileUrlAction(input: {
   lang: string;
   clientId: string;
-  attachmentId: string;
+  documentId: string;
   fileId: string;
   disposition: FileDisposition;
 }): Promise<CallResult<string>> {
   const disposition: FileDisposition = input.disposition === "attachment" ? "attachment" : "inline";
   const result = await attemptCall(input.lang, () =>
-    clientsApi.attachmentFileUrl(
+    clientsApi.documentFileUrl(
       asText(input.clientId),
-      asText(input.attachmentId),
+      asText(input.documentId),
       asText(input.fileId),
       disposition,
     ),
@@ -399,45 +413,49 @@ export async function attachmentFileUrlAction(input: {
   return result.ok ? { ok: true, data: result.data.url } : result;
 }
 
-/** Tipo e nome de um documento do repositório. Nome vazio limpa (menos em Outro). */
-export async function updateAttachmentAction(
-  _state: ClientFormState,
-  formData: FormData,
-): Promise<ClientFormState> {
-  const locale = localeOf(formData);
-  const submission = parseWithZod(formData, { schema: attachmentSchema });
-  if (submission.status !== "success") return { result: submission.reply() };
-
-  const { kind, name } = submission.value;
-  const state = await call(locale, submission, () =>
-    clientsApi.updateAttachment(text(formData, "clientId"), text(formData, "attachmentId"), {
-      kind,
-      name: name || null,
-    }),
-  );
-  if (state?.ok) refresh();
-  return state;
+/**
+ * Tipo e dados de emissão de um documento. Campo vazio limpa (em "Outro", a API exige o
+ * nome). `omit` lista campos que a tela não mostrou (número sensível sem permissão): ficam
+ * como estão.
+ */
+export async function updateDocumentAction(input: {
+  lang: string;
+  clientId: string;
+  documentId: string;
+  type: PartyDocumentType;
+  details: Record<string, string>;
+  omit?: string[];
+}): Promise<CallResult<null>> {
+  const type = asText(input.type) as PartyDocumentType;
+  const omit = asList(input.omit).map(asText);
+  const details = documentDetails(type, input.details, { clear: true, omit }) as PartyDocumentChanges;
+  const result = await attemptCall(input.lang, async () => {
+    await clientsApi.updateDocument(asText(input.clientId), asText(input.documentId), { type, ...details });
+    return null;
+  });
+  if (result.ok) refresh();
+  return result;
 }
 
-/** Remove um arquivo (409 ATTACHMENT_LAST_FILE no último: remova o documento). */
-export async function removeAttachmentFileAction(
+/** Remove um arquivo (409 PARTY_DOCUMENT_LAST_FILE no último: remova o documento). */
+export async function removeDocumentFileAction(
   _state: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
   return simple(formData, () =>
-    clientsApi.removeAttachmentFile(
+    clientsApi.removeDocumentFile(
       text(formData, "clientId"),
-      text(formData, "attachmentId"),
+      text(formData, "documentId"),
       text(formData, "fileId"),
     ),
   );
 }
 
-export async function removeAttachmentAction(
+export async function removeDocumentAction(
   _state: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
   return simple(formData, () =>
-    clientsApi.removeAttachment(text(formData, "clientId"), text(formData, "attachmentId")),
+    clientsApi.removeDocument(text(formData, "clientId"), text(formData, "documentId")),
   );
 }

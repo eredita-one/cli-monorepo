@@ -1,17 +1,23 @@
 /**
- * Documentos e códigos postais: validação, normalização, formatação e máscara.
+ * Números fiscais (CPF, CNPJ, codice fiscale, partita IVA): validação, normalização,
+ * formatação e catálogo.
  *
- * MESMA regra da API (`api-backend/src/modules/persons/domain/documents.ts`,
- * `postal-code.ts` e `document-catalog.ts`), com os mesmos casos de teste. Aqui só serve
- * para avisar mais cedo no formulário: quem decide é a API. Mudou lá → mude aqui.
+ * MESMA regra da API (`api-backend/src/modules/people/domain/value-objects/tax-numbers.ts`
+ * e `tax-identifier-catalog.ts`), com os mesmos casos de teste. Aqui só serve para avisar
+ * mais cedo no formulário: quem decide é a API. Mudou lá → mude aqui. Passaporte NÃO é
+ * número fiscal: é um documento da parte (veja `party-documents.ts`).
  */
 
 export const PERSON_TYPES = ["NATURAL_PERSON", "LEGAL_ENTITY"] as const;
 export type PersonType = (typeof PERSON_TYPES)[number];
 
-/** Na ordem em que aparecem para escolher: Brasil, Itália, passaporte. */
-export const DOCUMENT_TYPES = ["CPF", "CNPJ", "CODICE_FISCALE", "PARTITA_IVA", "PASSPORT"] as const;
-export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+/** Na ordem em que aparecem para escolher: Brasil, depois Itália. */
+export const TAX_IDENTIFIER_TYPES = ["CPF", "CNPJ", "CODICE_FISCALE", "PARTITA_IVA"] as const;
+export type TaxIdentifierType = (typeof TAX_IDENTIFIER_TYPES)[number];
+
+/** Máximo de números fiscais por parte (um de cada tipo). */
+export const MAX_TAX_IDENTIFIERS = 4;
+export const MAX_TAX_IDENTIFIER_LENGTH = 30;
 
 const SEPARATORS = /[\s.\-/]/g;
 
@@ -77,7 +83,7 @@ export function formatCnpj(cnpj: string): string {
 }
 
 // ─── Codice fiscale e partita IVA (Itália) ────────────────────────────────────
-// Mesma regra da API (`api-backend/src/modules/persons/domain/documents.ts`).
+// Mesma regra da API (`api-backend/src/modules/people/domain/value-objects/tax-numbers.ts`).
 
 const CF_PATTERN =
   /^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$/;
@@ -119,115 +125,87 @@ export function normalizePartitaIva(value: string): string | null {
   return Number(piva[10]) === (10 - (sum % 10)) % 10 ? piva : null;
 }
 
-// ─── Passaporte ───────────────────────────────────────────────────────────────
-
-/** Número do passaporte: de 5 a 20 letras e números, em maiúsculas. */
-export function normalizePassportNumber(value: string): string | null {
-  const number = value.replace(/[\s-]/g, "").toUpperCase();
-  return /^[0-9A-Z]{5,20}$/.test(number) ? number : null;
-}
-
-// ─── Código postal ────────────────────────────────────────────────────────────
-
-/**
- * Código postal conforme o país do endereço: CEP do Brasil (`00000-000`), CAP da Itália
- * (5 dígitos) e, nos demais países, até 12 letras, números, espaço e hífen.
- */
-export function normalizePostalCode(value: string, country: string): string | null {
-  const code = value.trim().toUpperCase();
-  if (country === "BR") {
-    const cep = code.replace(/[\s.-]/g, "");
-    return /^\d{8}$/.test(cep) ? `${cep.slice(0, 5)}-${cep.slice(5)}` : null;
-  }
-  if (country === "IT") return /^\d{5}$/.test(code) ? code : null;
-  return /^[0-9A-Z](?:[0-9A-Z -]{0,10}[0-9A-Z])?$/.test(code) ? code : null;
-}
-
 // ─── Catálogo ─────────────────────────────────────────────────────────────────
 
-export type DocumentRule = {
-  personType: PersonType;
-  /** País fixo (documento nacional) ou `null` (o país emissor é informado). */
-  country: string | null;
-  /** No máximo um por pessoa. */
-  singlePerPerson: boolean;
-  /** Tem órgão emissor, região, data de emissão e validade. */
-  hasIssueDetails: boolean;
+export type TaxIdentifierRule = {
+  partyType: PersonType;
+  /** País do número (fixo por tipo). */
+  country: string;
   /** Mascarado e só alterável com a permissão de dados sensíveis. */
   sensitive: boolean;
-  /** Regra devolvida quando o número é inválido (o mesmo nome da API). */
-  invalidConstraint: "isCpf" | "isCnpj" | "isCodiceFiscale" | "isPartitaIva" | "isPassportNumber";
-  normalize(number: string): string | null;
-  format(number: string): string;
+  /** Ordem de exibição (menor primeiro): o primeiro é o "número principal" da tela. */
+  priority: number;
+  /** Regra devolvida quando o valor é inválido (o mesmo nome da API). */
+  invalidConstraint: "isCpf" | "isCnpj" | "isCodiceFiscale" | "isPartitaIva";
+  normalize(value: string): string | null;
+  format(value: string): string;
 };
 
-/** Espelho do catálogo de documentos da API. */
-export const DOCUMENT_CATALOG: Record<DocumentType, DocumentRule> = {
+/** Espelho do catálogo de números fiscais da API. */
+export const TAX_IDENTIFIER_CATALOG: Record<TaxIdentifierType, TaxIdentifierRule> = {
   CPF: {
-    personType: "NATURAL_PERSON",
+    partyType: "NATURAL_PERSON",
     country: "BR",
-    singlePerPerson: true,
-    hasIssueDetails: false,
     sensitive: true,
+    priority: 1,
     invalidConstraint: "isCpf",
     normalize: normalizeCpf,
     format: formatCpf,
   },
   CNPJ: {
-    personType: "LEGAL_ENTITY",
+    partyType: "LEGAL_ENTITY",
     country: "BR",
-    singlePerPerson: true,
-    hasIssueDetails: false,
     sensitive: false,
+    priority: 1,
     invalidConstraint: "isCnpj",
     normalize: normalizeCnpj,
     format: formatCnpj,
   },
   CODICE_FISCALE: {
-    personType: "NATURAL_PERSON",
+    partyType: "NATURAL_PERSON",
     country: "IT",
-    singlePerPerson: true,
-    hasIssueDetails: false,
     sensitive: true,
+    priority: 2,
     invalidConstraint: "isCodiceFiscale",
     normalize: normalizeCodiceFiscale,
-    format: (number) => number,
+    format: (value) => value,
   },
   PARTITA_IVA: {
-    personType: "LEGAL_ENTITY",
+    partyType: "LEGAL_ENTITY",
     country: "IT",
-    singlePerPerson: true,
-    hasIssueDetails: false,
     sensitive: false,
+    priority: 2,
     invalidConstraint: "isPartitaIva",
     normalize: normalizePartitaIva,
-    format: (number) => number,
-  },
-  PASSPORT: {
-    personType: "NATURAL_PERSON",
-    country: null,
-    singlePerPerson: false,
-    hasIssueDetails: true,
-    sensitive: true,
-    invalidConstraint: "isPassportNumber",
-    normalize: normalizePassportNumber,
-    format: (number) => number,
+    format: (value) => value,
   },
 };
 
 /**
- * Tipos de documento que podem ser adicionados: os do tipo de pessoa, sem os únicos que já
- * existem e, sem a permissão de dados sensíveis, sem os sensíveis.
+ * Tipos que podem ser adicionados: os do tipo de pessoa, sem os que já existem (um de cada
+ * por parte) e, sem a permissão de dados sensíveis, sem os sensíveis.
  */
-export function availableDocumentTypes(
+export function availableTaxIdentifierTypes(
   personType: PersonType,
-  existing: readonly DocumentType[],
+  existing: readonly TaxIdentifierType[],
   canChangeSensitive: boolean,
-): DocumentType[] {
-  return DOCUMENT_TYPES.filter((type) => {
-    const rule = DOCUMENT_CATALOG[type];
-    if (rule.personType !== personType) return false;
+): TaxIdentifierType[] {
+  return TAX_IDENTIFIER_TYPES.filter((type) => {
+    const rule = TAX_IDENTIFIER_CATALOG[type];
+    if (rule.partyType !== personType) return false;
     if (rule.sensitive && !canChangeSensitive) return false;
-    return !(rule.singlePerPerson && existing.includes(type));
+    return !existing.includes(type);
   });
+}
+
+/** Os números na ordem de exibição do catálogo. */
+export function sortTaxIdentifiers<T extends { type: TaxIdentifierType }>(list: readonly T[]): T[] {
+  return [...list].sort(
+    (a, b) => TAX_IDENTIFIER_CATALOG[a.type].priority - TAX_IDENTIFIER_CATALOG[b.type].priority,
+  );
+}
+
+/** O número que a tela mostra primeiro (como `mainTaxIdentifier` da API). */
+export function mainTaxIdentifier<T extends { type: TaxIdentifierType }>(list: readonly T[]): T | null {
+  return sortTaxIdentifiers(list)[0] ?? null;
 }

@@ -5,8 +5,8 @@ import type { StaffApp, StaffUser } from "@repo/auth/config";
 
 const USERS_MANAGE = "admin.access.users.manage";
 const PROFILES_MANAGE = "admin.access.profiles.manage";
-const CONSULTOR_MANAGE = "admin.access.consultor.manage";
-const CONTABIL_MANAGE = "admin.access.contabil.manage";
+const CONSULTANT_MANAGE = "admin.access.consultant.manage";
+const ACCOUNTING_MANAGE = "admin.access.accounting.manage";
 const CLIENTS_VIEW = "admin.clients.view";
 const CLIENTS_EDIT = "admin.clients.edit";
 const CLIENTS_SENSITIVE = "admin.clients.sensitive.view";
@@ -17,8 +17,8 @@ const DOCUMENTS_REMOVE = "admin.documents.remove";
 
 export const SECTIONS = {
   clients: [CLIENTS_VIEW],
-  users: [USERS_MANAGE, CONSULTOR_MANAGE, CONTABIL_MANAGE],
-  profiles: [USERS_MANAGE, PROFILES_MANAGE, CONSULTOR_MANAGE, CONTABIL_MANAGE],
+  users: [USERS_MANAGE, CONSULTANT_MANAGE, ACCOUNTING_MANAGE],
+  profiles: [USERS_MANAGE, PROFILES_MANAGE, CONSULTANT_MANAGE, ACCOUNTING_MANAGE],
   audit: ["admin.access.audit.view"],
 } as const;
 
@@ -57,8 +57,8 @@ export const canRemoveClientDocuments = (user: StaffUser) => can(user, CLIENTS_V
 export function definableApps(user: StaffUser): StaffApp[] {
   const apps: StaffApp[] = [];
   if (can(user, PROFILES_MANAGE)) apps.push("ADMIN");
-  if (can(user, CONSULTOR_MANAGE)) apps.push("CONSULTOR");
-  if (can(user, CONTABIL_MANAGE)) apps.push("CONTABIL");
+  if (can(user, CONSULTANT_MANAGE)) apps.push("CONSULTANT");
+  if (can(user, ACCOUNTING_MANAGE)) apps.push("ACCOUNTING");
   return apps;
 }
 

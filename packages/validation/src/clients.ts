@@ -1,13 +1,15 @@
 import { isValidPhoneNumber } from "libphonenumber-js";
 import { z } from "zod";
 import { isCountryCode } from "./countries";
+import { normalizePostalCode } from "./postal-code";
 import {
-  DOCUMENT_CATALOG,
-  DOCUMENT_TYPES,
-  type DocumentType,
-  normalizePostalCode,
+  MAX_TAX_IDENTIFIER_LENGTH,
+  MAX_TAX_IDENTIFIERS,
   type PersonType,
-} from "./documents";
+  TAX_IDENTIFIER_CATALOG,
+  TAX_IDENTIFIER_TYPES,
+  type TaxIdentifierType,
+} from "./tax-identifiers";
 
 /*
  * Schemas Zod do cadastro de clientes (formulários do admin com Conform). Espelham as
@@ -16,6 +18,9 @@ import {
  * As mensagens são CÓDIGOS, com os mesmos nomes de regra da API (`required`, `isCpf`,
  * `postalCode`...): a tela traduz o código, venha ele daqui ou da resposta da API.
  * Campo vazio chega como `undefined` (o Conform converte texto vazio).
+ *
+ * Fora daqui: números fiscais (`tax-identifiers.ts`), documentos com arquivo
+ * (`party-documents.ts`) e relações, com regime de bens e tipo de união (`relationships.ts`).
  */
 
 export const SEXES = ["FEMALE", "MALE", "OTHER"] as const;
@@ -28,24 +33,13 @@ export const MARITAL_STATUSES = [
   "DIVORCED",
   "WIDOWED",
 ] as const;
-/** Estados civis que têm regime de bens e país do casamento. */
-export const UNION_STATUSES: readonly string[] = ["MARRIED", "CIVIL_UNION", "STABLE_UNION"];
-export const PROPERTY_REGIMES = [
-  "PARTIAL_COMMUNITY",
-  "UNIVERSAL_COMMUNITY",
-  "SEPARATION",
-  "MANDATORY_SEPARATION",
-  "FINAL_PARTICIPATION",
-  "OTHER",
-] as const;
-export const NATIONALITY_ACQUISITIONS = ["BIRTH", "NATURALIZATION"] as const;
+export const CITIZENSHIP_ACQUISITIONS = ["BIRTH", "NATURALIZATION"] as const;
 export const ADDRESS_TYPES = ["RESIDENTIAL", "MAILING", "BUSINESS", "OTHER"] as const;
 export const LOCALES = ["it", "pt", "es", "en"] as const;
 
 export type Sex = (typeof SEXES)[number];
 export type MaritalStatus = (typeof MARITAL_STATUSES)[number];
-export type PropertyRegime = (typeof PROPERTY_REGIMES)[number];
-export type NationalityAcquisition = (typeof NATIONALITY_ACQUISITIONS)[number];
+export type CitizenshipAcquisition = (typeof CITIZENSHIP_ACQUISITIONS)[number];
 export type AddressType = (typeof ADDRESS_TYPES)[number];
 export type ClientLocale = (typeof LOCALES)[number];
 
@@ -72,7 +66,7 @@ const date = z
   .string()
   .regex(DAY, "invalidDate")
   .refine(isCalendarDate, "invalidDate");
-/** Data que não pode ser futura nem anterior a 1900 (nascimento, abertura). */
+/** Data que não pode ser futura nem anterior a 1900 (nascimento, óbito, abertura). */
 const pastDate = date
   .refine((value) => value <= latestToday(), "futureDate")
   .refine((value) => value >= OLDEST_DATE, "tooOld");
@@ -110,33 +104,29 @@ const legalIdentity = {
   incorporationDate: pastDate.optional(),
 };
 
-const nationality = z.object({
+const citizenship = z.object({
   country: z.string({ error: "required" }).pipe(country),
-  acquisition: enumOf(NATIONALITY_ACQUISITIONS),
+  acquisition: enumOf(CITIZENSHIP_ACQUISITIONS),
 });
 
+/** Nascimento, óbito e cidadanias (só pessoa física). */
 const birth = {
   birthDate: pastDate.optional(),
   birthCountry: country.optional(),
   birthCity: text(120),
-  nationalities: z.array(nationality).max(10, "arrayMaxSize").optional(),
+  deathDate: pastDate.optional(),
+  deathCountry: country.optional(),
+  deathCity: text(120),
+  citizenships: z.array(citizenship).max(10, "arrayMaxSize").optional(),
 };
 
-/** Dados sensíveis: só com a permissão `admin.clients.sensitive.view`. */
+/** Dado sensível: só com a permissão `admin.clients.sensitive.view`. */
 const civil = {
   maritalStatus: enumOf(MARITAL_STATUSES).optional(),
-  propertyRegime: enumOf(PROPERTY_REGIMES).optional(),
-  marriageCountry: country.optional(),
-};
-
-const parents = {
-  fatherName: text(160),
-  motherName: text(160),
 };
 
 const contact = {
   email: email.optional(),
-  mobilePhone: phone.optional(),
   phone: phone.optional(),
   preferredLanguage: enumOf(LOCALES).optional(),
 };
@@ -155,114 +145,75 @@ type Context = { addIssue: (issue: { code: "custom"; path: (string | number)[]; 
 const report = (ctx: Context, issue: Issue) =>
   ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
 
-/** Nome social marcado sem nome social; regime e país do casamento sem casamento/união. */
-function naturalRules(
-  value: {
-    socialName?: string;
-    useSocialName?: boolean;
-    maritalStatus?: string;
-    propertyRegime?: string;
-    marriageCountry?: string;
-  },
-  ctx: Context,
-  fields: { identity?: boolean; civil?: boolean },
-) {
-  if (fields.identity && value.useSocialName && !value.socialName) {
+/** Nome social marcado sem nome social. */
+function identityRules(value: { socialName?: string; useSocialName?: boolean }, ctx: Context) {
+  if (value.useSocialName && !value.socialName) {
     report(ctx, { path: ["socialName"], message: "required" });
-  }
-  if (fields.civil) {
-    const union = !!value.maritalStatus && UNION_STATUSES.includes(value.maritalStatus);
-    if (!union && value.propertyRegime) {
-      report(ctx, { path: ["propertyRegime"], message: "requiresUnion" });
-    }
-    if (!union && value.marriageCountry) {
-      report(ctx, { path: ["marriageCountry"], message: "requiresUnion" });
-    }
   }
 }
 
-function nationalityRules(list: { country: string }[] | undefined, ctx: Context) {
+/** Cidadanias sem país repetido; óbito não pode ser antes do nascimento. */
+function birthRules(
+  value: { birthDate?: string; deathDate?: string; citizenships?: { country: string }[] },
+  ctx: Context,
+) {
+  if (value.birthDate && value.deathDate && value.deathDate < value.birthDate) {
+    report(ctx, { path: ["deathDate"], message: "beforeBirth" });
+  }
   const seen = new Set<string>();
-  list?.forEach((item, index) => {
+  value.citizenships?.forEach((item, index) => {
     if (seen.has(item.country)) {
-      report(ctx, { path: ["nationalities", index, "country"], message: "duplicate" });
+      report(ctx, { path: ["citizenships", index, "country"], message: "duplicate" });
     }
     seen.add(item.country);
   });
 }
 
-// ─── Documentos ───────────────────────────────────────────────────────────────
+// ─── Números fiscais ──────────────────────────────────────────────────────────
 
-const documentFields = {
-  number: requiredText(30),
-  issuingCountry: country.optional(),
-  issuingAuthority: text(120),
-  issuingRegion: text(80),
-  issueDate: date.optional(),
-  expiryDate: date.optional(),
+const taxIdentifierFields = {
+  type: enumOf(TAX_IDENTIFIER_TYPES),
+  value: requiredText(MAX_TAX_IDENTIFIER_LENGTH),
 };
 
-type DocumentValue = {
-  type: DocumentType;
-  number: string;
-  issuingCountry?: string;
-  issuingAuthority?: string;
-  issuingRegion?: string;
-  issueDate?: string;
-  expiryDate?: string;
-};
+type TaxIdentifierValue = { type: TaxIdentifierType; value: string };
 
-/** Regras de um documento pelo catálogo (`prefix`: posição na lista, se houver). */
-function documentRules(doc: DocumentValue, ctx: Context, prefix: (string | number)[] = []) {
-  const rule = DOCUMENT_CATALOG[doc.type];
+/** Valor de um número fiscal pelo catálogo (`prefix`: posição na lista, se houver). */
+function taxIdentifierRules(item: TaxIdentifierValue, ctx: Context, prefix: (string | number)[] = []) {
+  const rule = TAX_IDENTIFIER_CATALOG[item.type];
   if (!rule) return;
-  if (doc.number && !rule.normalize(doc.number)) {
-    report(ctx, { path: [...prefix, "number"], message: rule.invalidConstraint });
-  }
-  if (rule.country && doc.issuingCountry && doc.issuingCountry !== rule.country) {
-    report(ctx, { path: [...prefix, "issuingCountry"], message: "fixedCountry" });
-  }
-  if (!rule.country && !doc.issuingCountry) {
-    report(ctx, { path: [...prefix, "issuingCountry"], message: "required" });
-  }
-  if (doc.issueDate && doc.issueDate > latestToday()) {
-    report(ctx, { path: [...prefix, "issueDate"], message: "futureDate" });
-  }
-  if (doc.issueDate && doc.expiryDate && doc.expiryDate < doc.issueDate) {
-    report(ctx, { path: [...prefix, "expiryDate"], message: "expiryBeforeIssue" });
+  if (item.value && !rule.normalize(item.value)) {
+    report(ctx, { path: [...prefix, "value"], message: rule.invalidConstraint });
   }
 }
 
-/** Documento novo (lista do cadastro ou "Adicionar documento" na ficha). */
-export const documentSchema = z
-  .object({ type: enumOf(DOCUMENT_TYPES), ...documentFields })
-  .superRefine((doc, ctx) => documentRules(doc, ctx), ALWAYS);
+/** Número fiscal novo ("Adicionar número" na ficha). */
+export const taxIdentifierSchema = z
+  .object(taxIdentifierFields)
+  .superRefine((item, ctx) => taxIdentifierRules(item, ctx), ALWAYS);
 
-function documentListRules(
+/** Edição: o tipo vai junto (escondido) só para validar o valor; a API não troca o tipo. */
+export const taxIdentifierEditSchema = taxIdentifierSchema;
+
+/** Lista do cadastro: só os tipos da pessoa e um de cada tipo. */
+function taxIdentifierListRules(
   personType: PersonType,
-  list: DocumentValue[] | undefined,
+  list: TaxIdentifierValue[] | undefined,
   ctx: Context,
 ) {
-  const seenTypes = new Set<DocumentType>();
-  const seenNumbers = new Set<string>();
-  list?.forEach((doc, index) => {
-    const rule = DOCUMENT_CATALOG[doc?.type];
+  const seenTypes = new Set<TaxIdentifierType>();
+  list?.forEach((item, index) => {
+    const rule = TAX_IDENTIFIER_CATALOG[item?.type];
     if (!rule) return;
-    if (rule.personType !== personType) {
-      report(ctx, { path: ["documents", index, "type"], message: "notForPersonType" });
+    if (rule.partyType !== personType) {
+      report(ctx, { path: ["taxIdentifiers", index, "type"], message: "notForPersonType" });
       return;
     }
-    if (rule.singlePerPerson && seenTypes.has(doc.type)) {
-      report(ctx, { path: ["documents", index, "type"], message: "alreadyPresent" });
+    if (seenTypes.has(item.type)) {
+      report(ctx, { path: ["taxIdentifiers", index, "type"], message: "alreadyPresent" });
     }
-    seenTypes.add(doc.type);
-    const number = doc.number ? rule.normalize(doc.number) : null;
-    const key = `${doc.type}:${rule.country ?? doc.issuingCountry}:${number}`;
-    if (number && seenNumbers.has(key)) {
-      report(ctx, { path: ["documents", index, "number"], message: "duplicate" });
-    }
-    seenNumbers.add(key);
-    documentRules(doc, ctx, ["documents", index]);
+    seenTypes.add(item.type);
+    taxIdentifierRules(item, ctx, ["taxIdentifiers", index]);
   });
 }
 
@@ -305,7 +256,10 @@ export const addressSchema = z
 // ─── Criar cliente ────────────────────────────────────────────────────────────
 
 const lists = {
-  documents: z.array(z.object({ type: enumOf(DOCUMENT_TYPES), ...documentFields })).max(10, "arrayMaxSize").optional(),
+  taxIdentifiers: z
+    .array(z.object(taxIdentifierFields))
+    .max(MAX_TAX_IDENTIFIERS, "arrayMaxSize")
+    .optional(),
   addresses: z.array(z.object(addressFields)).max(10, "arrayMaxSize").optional(),
 };
 
@@ -315,15 +269,14 @@ const naturalPerson = z
     ...naturalIdentity,
     ...birth,
     ...civil,
-    ...parents,
     ...contact,
     ...notes,
     ...lists,
   })
   .superRefine((value, ctx) => {
-    naturalRules(value, ctx, { identity: true, civil: true });
-    nationalityRules(value.nationalities, ctx);
-    documentListRules("NATURAL_PERSON", value.documents, ctx);
+    identityRules(value, ctx);
+    birthRules(value, ctx);
+    taxIdentifierListRules("NATURAL_PERSON", value.taxIdentifiers, ctx);
     value.addresses?.forEach((address, index) => addressRules(address, ctx, ["addresses", index]));
   }, ALWAYS);
 
@@ -336,7 +289,7 @@ const legalEntity = z
     ...lists,
   })
   .superRefine((value, ctx) => {
-    documentListRules("LEGAL_ENTITY", value.documents, ctx);
+    taxIdentifierListRules("LEGAL_ENTITY", value.taxIdentifiers, ctx);
     value.addresses?.forEach((address, index) => addressRules(address, ctx, ["addresses", index]));
   }, ALWAYS);
 
@@ -348,13 +301,12 @@ export type CreateClientValue = z.infer<typeof createClientSchema>;
 
 /**
  * Cada cartão da ficha edita só a sua parte. As chaves são as seções; `fields` diz quais
- * campos o PATCH manda (campo vazio vai como `null`, que limpa).
+ * campos o PATCH manda (campo vazio vai como `null`, que limpa). Nascimento e óbito ficam
+ * na mesma seção porque `beforeBirth` compara as duas datas.
  */
 export const CLIENT_SECTIONS = {
   identityNatural: {
-    schema: z
-      .object(naturalIdentity)
-      .superRefine((value, ctx) => naturalRules(value, ctx, { identity: true }), ALWAYS),
+    schema: z.object(naturalIdentity).superRefine(identityRules, ALWAYS),
     fields: ["givenNames", "familyNames", "socialName", "useSocialName", "sex", "occupation"],
   },
   identityLegal: {
@@ -362,20 +314,24 @@ export const CLIENT_SECTIONS = {
     fields: ["legalName", "tradeName", "incorporationDate"],
   },
   birth: {
-    schema: z.object(birth).superRefine((value, ctx) => nationalityRules(value.nationalities, ctx), ALWAYS),
-    fields: ["birthDate", "birthCountry", "birthCity", "nationalities"],
+    schema: z.object(birth).superRefine(birthRules, ALWAYS),
+    fields: [
+      "birthDate",
+      "birthCountry",
+      "birthCity",
+      "deathDate",
+      "deathCountry",
+      "deathCity",
+      "citizenships",
+    ],
   },
   civil: {
-    schema: z.object(civil).superRefine((value, ctx) => naturalRules(value, ctx, { civil: true }), ALWAYS),
-    fields: ["maritalStatus", "propertyRegime", "marriageCountry"],
-  },
-  parents: {
-    schema: z.object(parents),
-    fields: ["fatherName", "motherName"],
+    schema: z.object(civil),
+    fields: ["maritalStatus"],
   },
   contact: {
     schema: z.object(contact),
-    fields: ["email", "mobilePhone", "phone", "preferredLanguage"],
+    fields: ["email", "phone", "preferredLanguage"],
   },
   notes: {
     schema: z.object(notes),
@@ -389,13 +345,7 @@ export function isClientSection(value: string): value is ClientSection {
   return value in CLIENT_SECTIONS;
 }
 
-/**
- * Edição de um documento: o tipo vai junto (escondido) só para validar o número; a API
- * não aceita trocar o tipo.
- */
-export const documentEditSchema = documentSchema;
-
-/** Nomes de campo da API (`documents.0.number`) → nomes do formulário (`documents[0].number`). */
+/** Nomes de campo da API (`taxIdentifiers.0.value`) → nomes do formulário (`taxIdentifiers[0].value`). */
 export function formFieldName(apiField: string): string {
   return apiField.replace(/\.(\d+)(?=\.|$)/g, "[$1]");
 }

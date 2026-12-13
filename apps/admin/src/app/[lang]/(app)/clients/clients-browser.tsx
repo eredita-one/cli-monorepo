@@ -110,12 +110,12 @@ export function ClientsBrowser({
       href={href(row)}
     />
   );
-  const document = (row: ClientListItem) =>
-    row.primaryDocument ? (
+  const taxIdentifier = (row: ClientListItem) =>
+    row.mainTaxIdentifier ? (
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-        <span className="text-[11px] font-semibold text-ink-faint">{t.documentTypes[row.primaryDocument.type]}</span>
-        <span className="font-mono text-[12px] text-ink-soft">{row.primaryDocument.number}</span>
-        {row.primaryDocument.masked ? <Lock aria-label={t.values.restricted} className="size-3 text-ink-faint" /> : null}
+        <span className="text-[11px] font-semibold text-ink-faint">{t.taxIdentifierTypes[row.mainTaxIdentifier.type]}</span>
+        <span className="font-mono text-[12px] text-ink-soft">{row.mainTaxIdentifier.value}</span>
+        {row.mainTaxIdentifier.masked ? <Lock aria-label={t.values.restricted} className="size-3 text-ink-faint" /> : null}
       </span>
     ) : (
       <span className="text-ink-faint">—</span>
@@ -210,8 +210,8 @@ export function ClientsBrowser({
               <tr>
                 <th className={tableClass.th}>{l.columns.client}</th>
                 <th className={tableClass.th}>{l.columns.type}</th>
-                <th className={tableClass.th}>{l.columns.document}</th>
-                <th className={tableClass.th}>{l.columns.mobile}</th>
+                <th className={tableClass.th}>{l.columns.taxIdentifier}</th>
+                <th className={tableClass.th}>{l.columns.phone}</th>
                 <th className={tableClass.th}>{l.columns.location}</th>
                 <th className={tableClass.th}>{l.columns.createdAt}</th>
               </tr>
@@ -223,8 +223,8 @@ export function ClientsBrowser({
                   <td className={tableClass.td}>
                     <TagBadge>{t.personTypesShort[row.type]}</TagBadge>
                   </td>
-                  <td className={tableClass.td}>{document(row)}</td>
-                  <td className={`${tableClass.td} whitespace-nowrap`}>{row.mobilePhone ? formatPhone(row.mobilePhone) : "—"}</td>
+                  <td className={tableClass.td}>{taxIdentifier(row)}</td>
+                  <td className={`${tableClass.td} whitespace-nowrap`}>{row.phone ? formatPhone(row.phone) : "—"}</td>
                   <td className={tableClass.td}>{location(row)}</td>
                   <td className={`${tableClass.td} whitespace-nowrap`}>{dateFormat.format(new Date(row.createdAt))}</td>
                 </tr>
@@ -243,12 +243,12 @@ export function ClientsBrowser({
               </div>
               <dl className="mt-2.5 grid gap-2 border-t border-line-soft pt-2.5 text-xs text-ink-soft">
                 <div className="flex justify-between gap-3">
-                  <dt className="text-ink-faint">{l.columns.document}</dt>
-                  <dd>{document(row)}</dd>
+                  <dt className="text-ink-faint">{l.columns.taxIdentifier}</dt>
+                  <dd>{taxIdentifier(row)}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
-                  <dt className="text-ink-faint">{l.columns.mobile}</dt>
-                  <dd>{row.mobilePhone ? formatPhone(row.mobilePhone) : "—"}</dd>
+                  <dt className="text-ink-faint">{l.columns.phone}</dt>
+                  <dd>{row.phone ? formatPhone(row.phone) : "—"}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-faint">{l.columns.location}</dt>

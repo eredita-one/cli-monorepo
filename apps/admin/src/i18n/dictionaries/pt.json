@@ -155,8 +155,8 @@
     "system": "Sistema",
     "apps": {
       "ADMIN": "Admin",
-      "CONSULTOR": "Consultor",
-      "CONTABIL": "Contábil"
+      "CONSULTANT": "Consultor",
+      "ACCOUNTING": "Contábil"
     }
   },
   "users": {
@@ -342,26 +342,37 @@
     "API_UNREACHABLE": "Serviço indisponível no momento. Tente novamente em instantes.",
     "CLIENT_NOT_FOUND": "Cliente não encontrado.",
     "PERSON_NOT_FOUND": "Pessoa não encontrada.",
-    "PERSON_DOCUMENT_NOT_FOUND": "Documento não encontrado.",
+    "TAX_IDENTIFIER_NOT_FOUND": "Número fiscal não encontrado.",
     "ADDRESS_NOT_FOUND": "Endereço não encontrado.",
-    "PERSON_DOCUMENT_TAKEN": "Este documento já está cadastrado em outra pessoa.",
-    "PERSON_DOCUMENT_MATCH": "Um dos documentos já pertence a uma pessoa cadastrada.",
+    "TAX_IDENTIFIER_TAKEN": "Este número fiscal já está cadastrado em outra pessoa.",
+    "TAX_IDENTIFIER_MATCH": "Um dos números fiscais já pertence a uma pessoa cadastrada.",
     "CLIENT_POSSIBLE_DUPLICATE": "Já existe uma pessoa com o mesmo nome.",
     "CLIENT_ALREADY_EXISTS": "Esta pessoa já é cliente.",
-    "ATTACHMENT_NOT_FOUND": "Documento não encontrado: ele pode ter sido removido.",
-    "ATTACHMENT_FILE_NOT_FOUND": "Arquivo não encontrado: ele pode ter sido removido.",
-    "ATTACHMENT_FILE_INVALID": "Arquivo recusado: {fileName}.",
-    "ATTACHMENT_LAST_FILE": "É o único arquivo do documento: remova o documento inteiro.",
+    "PARTY_DOCUMENT_NOT_FOUND": "Documento não encontrado: ele pode ter sido removido.",
+    "PARTY_DOCUMENT_FILE_NOT_FOUND": "Arquivo não encontrado: ele pode ter sido removido.",
+    "PARTY_DOCUMENT_FILE_INVALID": "Arquivo recusado: {fileName}.",
+    "PARTY_DOCUMENT_LAST_FILE": "É o único arquivo do documento: remova o documento inteiro.",
     "STORAGE_UNAVAILABLE": "O armazenamento de arquivos está indisponível. Tente mais tarde ou avise o suporte.",
+    "CLIENT_CONSULTANT_NOT_ELIGIBLE": "O consultor escolhido não é um membro ativo da equipe com acesso ao app Consultor.",
+    "PARTY_DOCUMENT_NUMBER_TAKEN": "Este passaporte já está cadastrado em outra pessoa no mesmo país.",
+    "PARTY_RELATIONSHIP_NOT_FOUND": "Relação não encontrada: ela pode ter sido removida.",
+    "PARTY_RELATIONSHIP_DUPLICATE": "Esta relação já existe.",
+    "PARTY_RELATIONSHIP_CYCLE": "Esta relação tornaria uma pessoa ancestral de si mesma.",
+    "PARTY_RELATIONSHIP_LIMIT": "Limite atingido: no máximo dois pais e uma única união vigente.",
+    "BAD_REQUEST": "Requisição inválida.",
+    "NOT_FOUND": "Recurso não encontrado.",
+    "TOO_MANY_REQUESTS": "Muitas requisições. Tente novamente em instantes.",
+    "INTERNAL_ERROR": "Erro interno do serviço. Tente novamente em instantes.",
     "UNKNOWN": "Não foi possível concluir a operação."
   },
   "permissions": {
     "admin.clients.view": "Ver carteira e ficha dos clientes",
     "admin.clients.edit": "Cadastrar e editar clientes",
-    "admin.clients.sensitive.view": "Ver e alterar dados sensíveis dos clientes (CPF, passaporte, estado civil e regime de bens)",
-    "admin.clients.history.view": "Ver o histórico de alterações dos clientes (quem mudou o quê e quando)",
-    "admin.clients.family.view": "Ver família e rede de relacionamento",
-    "admin.clients.family.edit": "Editar família e rede de relacionamento",
+    "admin.clients.sensitive.view": "Ver e alterar dados sensíveis dos clientes (CPF, codice fiscale, passaporte, identidade e estado civil)",
+    "admin.clients.audit.view": "Ver a auditoria dos clientes (quem mudou o quê e quando)",
+    "admin.clients.portfolio.manage": "Inativar e reativar clientes e trocar o consultor responsável",
+    "admin.clients.relationships.view": "Ver as relações dos clientes (pais, filhos, cônjuge, tutela, representação) e abrir a pessoa vinculada",
+    "admin.clients.relationships.manage": "Criar, alterar e remover relações dos clientes",
     "admin.properties.view": "Ver imóveis e lançamentos",
     "admin.properties.edit": "Editar imóveis e registrar lançamentos",
     "admin.fiscal.view": "Ver central fiscal",
@@ -385,22 +396,22 @@
     "admin.help.publish": "Publicar orientações na central de ajuda",
     "admin.access.users.manage": "Criar, ativar e desativar usuários da equipe e atribuir perfis do admin",
     "admin.access.profiles.manage": "Criar e editar perfis de acesso do admin",
-    "admin.access.consultor.manage": "Gerenciar perfis da área Consultor e quem os tem",
-    "admin.access.contabil.manage": "Gerenciar perfis da área Contábil e quem os tem",
+    "admin.access.consultant.manage": "Gerenciar perfis da área Consultor e quem os tem",
+    "admin.access.accounting.manage": "Gerenciar perfis da área Contábil e quem os tem",
     "admin.access.audit.view": "Ver auditoria de acessos",
-    "consultor.portfolio.view": "Ver carteira e calendário (próprios e da equipe)",
-    "consultor.earnings.view": "Ver ganhos e comissões",
-    "consultor.team.view": "Ver a própria equipe",
-    "consultor.team.propose": "Propor integrante direto (líder autorizado)",
-    "contabil.taxpayers.view": "Ver contribuintes e dados fiscais",
-    "contabil.taxpayers.bank.edit": "Editar coordenadas bancárias e mandato",
-    "contabil.cadastre.edit": "Editar catasto e dados de locação",
-    "contabil.obligations.view": "Ver obrigações fiscais",
-    "contabil.obligations.edit": "Registrar e atualizar obrigações fiscais (F24, status, pagamento)",
-    "contabil.documents.view": "Ver arquivo documental",
-    "contabil.documents.attach": "Anexar documentos",
-    "contabil.documents.remove": "Remover documentos",
-    "contabil.reports.export": "Imprimir e exportar relatórios fiscais"
+    "consultant.portfolio.view": "Ver carteira e calendário (próprios e da equipe)",
+    "consultant.earnings.view": "Ver ganhos e comissões",
+    "consultant.team.view": "Ver a própria equipe",
+    "consultant.team.propose": "Propor integrante direto (líder autorizado)",
+    "accounting.taxpayers.view": "Ver contribuintes e dados fiscais",
+    "accounting.taxpayers.bank.edit": "Editar coordenadas bancárias e mandato",
+    "accounting.cadastre.edit": "Editar catasto e dados de locação",
+    "accounting.obligations.view": "Ver obrigações fiscais",
+    "accounting.obligations.edit": "Registrar e atualizar obrigações fiscais (F24, status, pagamento)",
+    "accounting.documents.view": "Ver arquivo documental",
+    "accounting.documents.attach": "Anexar documentos",
+    "accounting.documents.remove": "Remover documentos",
+    "accounting.reports.export": "Imprimir e exportar relatórios fiscais"
   },
   "clients": {
     "title": "Clientes",
@@ -438,8 +449,8 @@
       "columns": {
         "client": "Cliente",
         "type": "Tipo",
-        "document": "Documento",
-        "mobile": "Celular",
+        "taxIdentifier": "Número fiscal",
+        "phone": "Telefone",
         "location": "Cidade / país",
         "createdAt": "Cadastrado em"
       },
@@ -455,11 +466,10 @@
     "sections": {
       "identity": "Identificação",
       "company": "Dados da empresa",
-      "birth": "Nascimento e nacionalidades",
+      "birth": "Nascimento, falecimento e cidadanias",
       "civil": "Estado civil",
-      "parents": "Filiação",
       "contact": "Contato",
-      "documents": "Documentos de identificação",
+      "taxIdentifiers": "Números fiscais",
       "addresses": "Endereços",
       "notes": "Observações"
     },
@@ -476,21 +486,19 @@
       "birthDate": "Data de nascimento",
       "birthCountry": "País de nascimento",
       "birthCity": "Cidade de nascimento",
-      "nationalities": "Nacionalidades",
-      "nationalityCountry": "País",
-      "nationalityAcquisition": "Como foi obtida",
+      "deathDate": "Data de falecimento",
+      "deathCountry": "País do falecimento",
+      "deathCity": "Cidade do falecimento",
+      "citizenships": "Cidadanias",
+      "citizenshipCountry": "País",
+      "citizenshipAcquisition": "Como foi obtida",
       "maritalStatus": "Estado civil",
-      "propertyRegime": "Regime de bens",
-      "marriageCountry": "País do casamento",
-      "fatherName": "Nome do pai",
-      "motherName": "Nome da mãe",
       "email": "E-mail",
-      "mobilePhone": "Celular",
       "phone": "Telefone",
       "preferredLanguage": "Idioma preferido",
       "notes": "Observações",
-      "documentType": "Tipo de documento",
-      "documentNumber": "Número",
+      "taxIdentifierType": "Tipo de número fiscal",
+      "taxIdentifierValue": "Número",
       "issuingCountry": "País emissor",
       "issuingAuthority": "Órgão emissor",
       "issuingRegion": "UF / região de emissão",
@@ -513,12 +521,12 @@
     "hints": {
       "socialName": "Como a pessoa prefere ser chamada.",
       "restricted": "Dado sensível: você não tem permissão para ver nem alterar.",
-      "noDocuments": "Nenhum documento cadastrado.",
+      "noTaxIdentifiers": "Nenhum número fiscal cadastrado.",
       "noAddresses": "Nenhum endereço cadastrado.",
-      "noNationalities": "Nenhuma nacionalidade informada.",
+      "noCitizenships": "Nenhuma cidadania informada.",
       "firstIsPrimary": "O primeiro da lista é o principal.",
-      "documentTypeFixed": "O tipo não muda: para trocar, remova e cadastre outro.",
-      "sensitiveDocuments": "CPF e passaporte são dados sensíveis: cadastrá-los exige permissão."
+      "taxIdentifierTypeFixed": "O tipo não muda: para trocar, remova e cadastre outro.",
+      "sensitiveTaxIdentifiers": "CPF e codice fiscale são dados sensíveis: cadastrá-los exige permissão."
     },
     "sexes": {
       "FEMALE": "Feminino",
@@ -539,19 +547,18 @@
       "UNIVERSAL_COMMUNITY": "Comunhão universal de bens",
       "SEPARATION": "Separação total de bens",
       "MANDATORY_SEPARATION": "Separação obrigatória de bens",
-      "FINAL_PARTICIPATION": "Participação final nos aquestos",
+      "PARTICIPATION_IN_ACQUISITIONS": "Participação final nos aquestos",
       "OTHER": "Outro / a verificar"
     },
     "acquisitions": {
       "BIRTH": "Nato(a), inclusive iure sanguinis",
       "NATURALIZATION": "Naturalizado(a)"
     },
-    "documentTypes": {
+    "taxIdentifierTypes": {
       "CPF": "CPF",
       "CNPJ": "CNPJ",
       "CODICE_FISCALE": "Codice fiscale",
-      "PARTITA_IVA": "Partita IVA",
-      "PASSPORT": "Passaporte"
+      "PARTITA_IVA": "Partita IVA"
     },
     "addressTypes": {
       "RESIDENTIAL": "Residencial",
@@ -582,13 +589,13 @@
       "selectPlaceholder": "Selecione",
       "countryPlaceholder": "Buscar país",
       "notInformed": "Não informado",
-      "documentItem": "Documento {n}",
+      "taxIdentifierItem": "Número fiscal {n}",
       "addressItem": "Endereço {n}"
     },
     "actions": {
-      "addDocument": "Adicionar documento",
+      "addTaxIdentifier": "Adicionar número fiscal",
       "addAddress": "Adicionar endereço",
-      "addNationality": "Adicionar nacionalidade",
+      "addCitizenship": "Adicionar cidadania",
       "remove": "Remover",
       "edit": "Editar",
       "cancel": "Cancelar",
@@ -609,13 +616,13 @@
       "updatedBy": "Atualizado por {name} em {date}",
       "updatedAt": "Atualizado em {date}",
       "sensitiveHidden": "Dados sensíveis aparecem como restritos: você não tem permissão para vê-los.",
-      "noPrimaryDocument": "Sem documento"
+      "noTaxIdentifier": "Sem número fiscal"
     },
     "dialogs": {
-      "addDocument": "Adicionar documento",
-      "editDocument": "Editar documento",
-      "removeDocument": "Remover documento",
-      "removeDocumentBody": "Remover {document} da ficha? Se for o principal, o próximo documento assume.",
+      "addTaxIdentifier": "Adicionar número fiscal",
+      "editTaxIdentifier": "Editar número fiscal",
+      "removeTaxIdentifier": "Remover número fiscal",
+      "removeTaxIdentifierBody": "Remover {item} da ficha?",
       "addAddress": "Adicionar endereço",
       "editAddress": "Editar endereço",
       "removeAddress": "Remover endereço",
@@ -623,7 +630,7 @@
       "close": "Fechar"
     },
     "match": {
-      "title": "Documento já cadastrado",
+      "title": "Número fiscal já cadastrado",
       "body": "Este {document} pertence a {name}.",
       "question": "Deseja vincular essa pessoa como cliente?",
       "keepData": "Os dados já cadastrados dela são mantidos; o que foi digitado aqui não é aplicado (dá para editar depois, na ficha).",
@@ -647,10 +654,9 @@
       "created": "Cliente cadastrado.",
       "linked": "Pessoa vinculada como cliente.",
       "saved": "Dados salvos.",
-      "documentAdded": "Documento adicionado.",
-      "documentSaved": "Documento salvo.",
-      "documentRemoved": "Documento removido.",
-      "primaryDocument": "Documento principal alterado.",
+      "taxIdentifierAdded": "Número fiscal adicionado.",
+      "taxIdentifierSaved": "Número fiscal salvo.",
+      "taxIdentifierRemoved": "Número fiscal removido.",
       "addressAdded": "Endereço adicionado.",
       "addressSaved": "Endereço salvo.",
       "addressRemoved": "Endereço removido.",
@@ -669,21 +675,28 @@
       "isPassportNumber": "Número de passaporte inválido (de 5 a 20 letras e números).",
       "postalCode": "Código postal inválido para o país.",
       "emptyAddress": "Informe a rua, a cidade ou o código postal.",
-      "requiresUnion": "Só com casamento, união civil ou união estável.",
       "duplicate": "Repetido.",
-      "alreadyPresent": "Já há um documento deste tipo.",
-      "fixedCountry": "Este documento não aceita outro país emissor.",
-      "notApplicable": "Não se aplica a este documento.",
+      "alreadyPresent": "Este tipo já está presente.",
+      "notApplicable": "Não se aplica neste caso.",
       "expiryBeforeIssue": "A validade é anterior à emissão.",
       "notForPersonType": "Não se aplica a este tipo de cliente.",
       "isIso31661Alpha2": "País inválido.",
       "isIn": "Escolha uma das opções.",
       "arrayMaxSize": "Itens demais.",
-      "documentTaken": "Este documento já está cadastrado em outra pessoa.",
-      "documentTakenBy": "Este documento pertence a {name}.",
-      "invalid": "Valor inválido.",
+      "taxIdentifierTaken": "Este número fiscal já está cadastrado em outra pessoa.",
+      "taxIdentifierTakenBy": "Este número fiscal pertence a {name}.",
       "isCodiceFiscale": "Codice fiscale inválido (16 caracteres, com o caractere de controle).",
-      "isPartitaIva": "Partita IVA inválida (11 dígitos)."
+      "isPartitaIva": "Partita IVA inválida (11 dígitos).",
+      "beforeBirth": "A data é anterior ao nascimento.",
+      "tooMany": "Itens demais.",
+      "tooShort": "Texto curto demais.",
+      "isLength": "Tamanho inválido.",
+      "sameParty": "Não é possível relacionar a pessoa com ela mesma.",
+      "notForPartyType": "Não se aplica a este tipo de pessoa.",
+      "birthOrder": "O pai ou a mãe não pode ter nascido depois do filho.",
+      "endBeforeStart": "O fim é anterior ao início.",
+      "partyIdOrNewParty": "Informe uma pessoa já cadastrada ou os dados de uma nova, não as duas nem nenhuma.",
+      "invalid": "Valor inválido."
     },
     "tabs": {
       "label": "Seções da ficha",
@@ -711,9 +724,11 @@
       "categories": {
         "all": "Todos",
         "profile": "Cadastro e dados",
-        "documents": "Documentos de identificação",
+        "taxIdentifiers": "Números fiscais",
+        "documents": "Documentos (arquivos)",
         "addresses": "Endereços",
-        "attachments": "Documentos (arquivos)"
+        "relationships": "Relações",
+        "commercial": "Carteira e comercial"
       },
       "empty": "Nenhum evento registrado ainda.",
       "emptyFiltered": "Nenhum evento encontrado com esses filtros.",
@@ -733,28 +748,81 @@
       "emptyValue": "—",
       "previousValue": "Antes: {value}",
       "newPrimary": "Novo principal: {value}",
+      "relations": {
+        "PARENT": "Pai/mãe",
+        "CHILD": "Filho(a)",
+        "SPOUSE": "Cônjuge",
+        "GUARDIAN": "Tutor(a)",
+        "WARD": "Tutelado(a)",
+        "REPRESENTATIVE": "Representante",
+        "REPRESENTED": "Representado(a)"
+      },
+      "relationFields": {
+        "startDate": "Início",
+        "endDate": "Fim",
+        "unionType": "Tipo de união",
+        "propertyRegime": "Regime de bens",
+        "country": "País",
+        "description": "Descrição"
+      },
+      "unionTypes": {
+        "MARRIAGE": "Casamento",
+        "STABLE_UNION": "União estável",
+        "CIVIL_UNION": "União civil"
+      },
+      "commercialFields": {
+        "startDate": "Início do relacionamento",
+        "interests": "Interesses",
+        "origin": "Origem",
+        "originDetail": "Detalhe da origem",
+        "notes": "Observações"
+      },
+      "interests": {
+        "ITALIAN_CITIZENSHIP": "Cidadania italiana",
+        "IMMIGRATION": "Imigração",
+        "REAL_ESTATE": "Imóveis",
+        "WEALTH_ADVISORY": "Consultoria patrimonial"
+      },
+      "origins": {
+        "REFERRAL": "Indicação",
+        "WEBSITE": "Site",
+        "SOCIAL_MEDIA": "Redes sociais",
+        "EVENT": "Evento",
+        "PARTNER": "Parceiro",
+        "OTHER": "Outra"
+      },
       "events": {
-        "PersonCreated": "Cadastro criado",
-        "PersonUpdated": "Dados alterados",
-        "PersonDocumentAdded": "Documento adicionado: {document}",
-        "PersonDocumentUpdated": "Documento alterado: {document}",
-        "PersonDocumentRemoved": "Documento removido: {document}",
-        "PersonPrimaryDocumentChanged": "Documento principal alterado: {document}",
+        "PartyCreated": "Cadastro criado",
+        "PartyUpdated": "Dados alterados",
+        "PartyRoleAssigned": "Passou a ser cliente",
+        "PartyRoleAssignedLinked": "Vinculado como cliente (o cadastro já existia)",
+        "TaxIdentifierAdded": "Número fiscal adicionado: {document}",
+        "TaxIdentifierUpdated": "Número fiscal alterado: {document}",
+        "TaxIdentifierRemoved": "Número fiscal removido: {document}",
+        "PartyDocumentAdded": "Documento enviado: {document} — {files}",
+        "PartyDocumentUpdated": "Documento alterado: {document}",
+        "PartyDocumentFilesAdded": "Arquivos adicionados: {document} — {files}",
+        "PartyDocumentFileRemoved": "Arquivo removido: {file} de {document}",
+        "PartyDocumentRemoved": "Documento removido: {document} — {files}",
+        "PartyRelationshipAdded": "Relação adicionada: {name} ({relation})",
+        "PartyRelationshipUpdated": "Relação alterada: {name} ({relation})",
+        "PartyRelationshipRemoved": "Relação removida: {name} ({relation})",
+        "ClientCreated": "Cliente criado (n.º {number})",
+        "ClientCreatedLinked": "Vinculado como cliente (n.º {number}, o cadastro já existia)",
+        "ClientDeactivated": "Cliente inativado (n.º {number})",
+        "ClientReactivated": "Cliente reativado (n.º {number})",
+        "ClientConsultantAssigned": "Consultor definido (n.º {number})",
+        "ClientConsultantChanged": "Consultor trocado (n.º {number})",
+        "ClientConsultantRemoved": "Consultor retirado (n.º {number})",
+        "ClientCommercialUpdated": "Dados comerciais alterados (n.º {number})",
         "AddressAdded": "Endereço adicionado: {address}",
         "AddressUpdated": "Endereço alterado: {address}",
         "AddressRemoved": "Endereço removido: {address}",
         "PrimaryAddressChanged": "Endereço principal alterado: {address}",
-        "PersonRoleAssigned": "Passou a ser cliente",
-        "PersonRoleAssignedLinked": "Vinculado como cliente (o cadastro já existia)",
-        "AttachmentAdded": "Documento enviado: {document} — {files}",
-        "AttachmentUpdated": "Documento alterado: {document}",
-        "AttachmentFilesAdded": "Arquivos adicionados: {document} — {files}",
-        "AttachmentFileRemoved": "Arquivo removido: {file} de {document}",
-        "AttachmentRemoved": "Documento removido: {document} — {files}",
         "unknown": "Evento registrado: {type}"
       }
     },
-    "attachments": {
+    "partyDocuments": {
       "filter": "Grupo",
       "all": "Todos",
       "columns": {
@@ -773,7 +841,7 @@
         "education": "Formação",
         "other": "Outros"
       },
-      "kinds": {
+      "types": {
         "PASSPORT": "Passaporte",
         "CODICE_FISCALE": "Codice fiscale",
         "ID_CARD": "Documento de identidade",
@@ -790,8 +858,9 @@
         "OTHER": "Outro"
       },
       "fields": {
-        "kind": "Tipo de documento",
+        "type": "Tipo de documento",
         "name": "Nome ou detalhe",
+        "number": "Número",
         "files": "Arquivos"
       },
       "placeholders": {
@@ -802,7 +871,9 @@
         "name": "Opcional: o que distingue este documento de outros do mesmo tipo.",
         "nameOther": "Obrigatório no tipo Outro: diga que documento é.",
         "files": "PDF, JPG ou PNG, até 10 MB cada; até 10 arquivos por envio.",
-        "addFiles": "Os arquivos entram no fim do documento, depois dos que já existem."
+        "addFiles": "Os arquivos entram no fim do documento, depois dos que já existem.",
+        "numberRestricted": "O número só é visível para quem tem permissão para dados sensíveis.",
+        "numberPassport": "De 5 a 20 letras e números."
       },
       "dropTitle": "Arraste os arquivos para cá",
       "dropAction": "ou clique para escolher",
@@ -853,7 +924,7 @@
         "uploadFailed": "Falha no envio: confira a conexão e tente de novo.",
         "noFiles": "Escolha ao menos um arquivo.",
         "tooMany": "Até {max} arquivos por envio: tire {extra} da lista.",
-        "attachmentFull": "O documento já tem {count} arquivos e o limite é {max}: tire {extra} da lista.",
+        "documentFull": "O documento já tem {count} arquivos e o limite é {max}: tire {extra} da lista.",
         "fixFiles": "Tire da lista os arquivos com problema para enviar."
       },
       "progress": "{done} de {total} arquivos enviados…",
@@ -863,7 +934,8 @@
         "saved": "Documento salvo.",
         "fileRemoved": "Arquivo removido.",
         "removed": "Documento removido."
-      }
+      },
+      "numberLabel": "N.º {number}"
     }
   }
 }

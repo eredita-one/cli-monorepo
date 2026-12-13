@@ -4,25 +4,23 @@ import { RestrictedValue } from "@repo/ui/form";
 import { buttonClass } from "@repo/ui/dashboard/styles";
 import {
   ADDRESS_TYPES,
+  CITIZENSHIP_ACQUISITIONS,
   LOCALES,
   MARITAL_STATUSES,
-  NATIONALITY_ACQUISITIONS,
-  PROPERTY_REGIMES,
   SEXES,
-  UNION_STATUSES,
 } from "@repo/validation/clients";
-import { DOCUMENT_CATALOG, type DocumentType } from "@repo/validation/documents";
+import type { TaxIdentifierType } from "@repo/validation/tax-identifiers";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
   CheckboxField,
   CountryField,
   DateField,
-  DocumentNumberField,
   OptionField,
   optionsOf,
   PhoneInputField,
   PostalCodeField,
+  TaxIdentifierValueField,
   TextAreaField,
   TextField,
 } from "./fields";
@@ -80,9 +78,10 @@ export function LegalIdentityFields({ fields, t }: Props) {
   );
 }
 
+/** Nascimento, óbito e cidadanias (a regra `beforeBirth` compara as duas datas). */
 export function BirthFields({ fields, form, t, locale }: WithLocale & { form: ListIntents }) {
-  const nationalities = fields.nationalities!;
-  const items = nationalities.getFieldList();
+  const citizenships = fields.citizenships!;
+  const items = citizenships.getFieldList();
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-3">
@@ -91,32 +90,38 @@ export function BirthFields({ fields, form, t, locale }: WithLocale & { form: Li
         <TextField field={fields.birthCity!} label={t.fields.birthCity} t={t} maxLength={120} />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-3">
+        <DateField field={fields.deathDate!} label={t.fields.deathDate} t={t} />
+        <CountryField field={fields.deathCountry!} label={t.fields.deathCountry} t={t} locale={locale} />
+        <TextField field={fields.deathCity!} label={t.fields.deathCity} t={t} maxLength={120} />
+      </div>
+
       <fieldset className="space-y-2.5">
-        <legend className="mb-1 text-[13px] font-medium text-ink-soft">{t.fields.nationalities}</legend>
-        {items.length === 0 ? <p className="text-xs text-ink-faint">{t.hints.noNationalities}</p> : null}
+        <legend className="mb-1 text-[13px] font-medium text-ink-soft">{t.fields.citizenships}</legend>
+        {items.length === 0 ? <p className="text-xs text-ink-faint">{t.hints.noCitizenships}</p> : null}
         {items.map((item, index) => {
           const parts = item.getFieldset();
           return (
             <div key={item.key} className="grid items-start gap-3 rounded-lg border border-line-soft p-3 sm:grid-cols-[1fr_1fr_auto]">
               <CountryField
                 field={parts.country!}
-                label={t.fields.nationalityCountry}
+                label={t.fields.citizenshipCountry}
                 t={t}
                 locale={locale}
                 required
               />
               <OptionField
                 field={parts.acquisition!}
-                label={t.fields.nationalityAcquisition}
+                label={t.fields.citizenshipAcquisition}
                 t={t}
                 required
-                options={optionsOf(NATIONALITY_ACQUISITIONS, t.acquisitions)}
+                options={optionsOf(CITIZENSHIP_ACQUISITIONS, t.acquisitions)}
               />
               <button
                 type="button"
                 aria-label={t.actions.removeItem}
                 title={t.actions.remove}
-                onClick={() => form.remove({ name: nationalities.name, index })}
+                onClick={() => form.remove({ name: citizenships.name, index })}
                 className={`${buttonClass("ghost", "icon")} self-end sm:mb-1`}
               >
                 <Trash2 aria-hidden />
@@ -127,25 +132,20 @@ export function BirthFields({ fields, form, t, locale }: WithLocale & { form: Li
         <button
           type="button"
           onClick={() =>
-            form.insert({ name: nationalities.name, defaultValue: { acquisition: "BIRTH" } })
+            form.insert({ name: citizenships.name, defaultValue: { acquisition: "BIRTH" } })
           }
           className={buttonClass("outline", "sm")}
         >
           <Plus aria-hidden />
-          {t.actions.addNationality}
+          {t.actions.addCitizenship}
         </button>
       </fieldset>
     </div>
   );
 }
 
-/**
- * Estado civil, regime de bens e país do casamento (dados sensíveis). O regime e o país só
- * aparecem com casamento, união civil ou união estável; sem eles, a API apaga os dois.
- */
-export function CivilFields({ fields, t, locale, restricted }: WithLocale & { restricted?: boolean }) {
-  const initialStatus = typeof fields.maritalStatus?.initialValue === "string" ? fields.maritalStatus.initialValue : null;
-  const [status, setStatus] = useState<string | null>(initialStatus);
+/** Estado civil (dado sensível: sem a permissão, aparece como restrito). */
+export function CivilFields({ fields, t, restricted }: Props & { restricted?: boolean }) {
   if (restricted) {
     return (
       <p className="flex items-center gap-2 text-[13px] text-ink-muted">
@@ -154,45 +154,15 @@ export function CivilFields({ fields, t, locale, restricted }: WithLocale & { re
       </p>
     );
   }
-  const union = !!status && UNION_STATUSES.includes(status);
-  return (
-    <div className="space-y-4">
-      <div className={grid}>
-        <OptionField
-          field={fields.maritalStatus!}
-          label={t.fields.maritalStatus}
-          t={t}
-          options={optionsOf(MARITAL_STATUSES, t.maritalStatuses)}
-          emptyLabel={t.values.notInformed}
-          onChange={setStatus}
-        />
-        {union ? (
-          <CountryField
-            field={fields.marriageCountry!}
-            label={t.fields.marriageCountry}
-            t={t}
-            locale={locale}
-          />
-        ) : null}
-      </div>
-      {union ? (
-        <OptionField
-          field={fields.propertyRegime!}
-          label={t.fields.propertyRegime}
-          t={t}
-          options={optionsOf(PROPERTY_REGIMES, t.propertyRegimes)}
-          emptyLabel={t.values.notInformed}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-export function ParentsFields({ fields, t }: Props) {
   return (
     <div className={grid}>
-      <TextField field={fields.fatherName!} label={t.fields.fatherName} t={t} maxLength={160} />
-      <TextField field={fields.motherName!} label={t.fields.motherName} t={t} maxLength={160} />
+      <OptionField
+        field={fields.maritalStatus!}
+        label={t.fields.maritalStatus}
+        t={t}
+        options={optionsOf(MARITAL_STATUSES, t.maritalStatuses)}
+        emptyLabel={t.values.notInformed}
+      />
     </div>
   );
 }
@@ -215,7 +185,6 @@ export function ContactFields({ fields, t, locale }: WithLocale) {
         options={optionsOf(LOCALES, t.languages)}
         emptyLabel={t.values.notInformed}
       />
-      <PhoneInputField field={fields.mobilePhone!} label={t.fields.mobilePhone} t={t} locale={locale} />
       <PhoneInputField field={fields.phone!} label={t.fields.phone} t={t} locale={locale} />
     </div>
   );
@@ -226,64 +195,43 @@ export function NotesFields({ fields, t }: Props) {
 }
 
 /**
- * Um documento. Com `types`, o tipo é escolhido (cadastro novo); com `fixedType`, ele não
- * muda (edição: vai escondido, só para validar o número). Os campos mudam com o tipo.
+ * Um número fiscal. Com `types`, o tipo é escolhido (cadastro novo); com `fixedType`, ele
+ * não muda (edição: vai escondido, só para validar o valor).
  */
-export function DocumentFields({
+export function TaxIdentifierFields({
   fields,
   t,
-  locale,
   types,
   fixedType,
   takenBy,
-}: WithLocale & { types?: readonly DocumentType[]; fixedType?: DocumentType; takenBy?: string }) {
+}: Props & { types?: readonly TaxIdentifierType[]; fixedType?: TaxIdentifierType; takenBy?: string }) {
   const initialType = (typeof fields.type?.initialValue === "string" ? fields.type.initialValue : undefined) as
-    | DocumentType
+    | TaxIdentifierType
     | undefined;
-  const [type, setType] = useState<DocumentType | undefined>(fixedType ?? initialType ?? types?.[0]);
-  const rule = type ? DOCUMENT_CATALOG[type] : undefined;
+  const [type, setType] = useState<TaxIdentifierType | undefined>(fixedType ?? initialType ?? types?.[0]);
 
   return (
-    <div className="space-y-4">
-      <div className={grid}>
-        {fixedType ? (
-          <input type="hidden" name={fields.type!.name} value={fixedType} />
-        ) : (
-          <OptionField
-            field={fields.type!}
-            label={t.fields.documentType}
-            t={t}
-            required
-            options={(types ?? []).map((value) => ({ value, label: t.documentTypes[value] }))}
-            onChange={(value) => setType((value as DocumentType | null) ?? undefined)}
-          />
-        )}
-        {type ? (
-          <DocumentNumberField
-            field={fields.number!}
-            label={t.fields.documentNumber}
-            t={t}
-            type={type}
-            takenBy={takenBy}
-          />
-        ) : null}
-      </div>
-      {rule?.hasIssueDetails ? (
-        <div className={grid}>
-          <CountryField
-            field={fields.issuingCountry!}
-            label={t.fields.issuingCountry}
-            t={t}
-            locale={locale}
-            required
-          />
-          <TextField field={fields.issuingAuthority!} label={t.fields.issuingAuthority} t={t} maxLength={120} />
-          <TextField field={fields.issuingRegion!} label={t.fields.issuingRegion} t={t} maxLength={80} />
-          <div className="grid grid-cols-2 gap-3">
-            <DateField field={fields.issueDate!} label={t.fields.issueDate} t={t} />
-            <DateField field={fields.expiryDate!} label={t.fields.expiryDate} t={t} />
-          </div>
-        </div>
+    <div className={grid}>
+      {fixedType ? (
+        <input type="hidden" name={fields.type!.name} value={fixedType} />
+      ) : (
+        <OptionField
+          field={fields.type!}
+          label={t.fields.taxIdentifierType}
+          t={t}
+          required
+          options={(types ?? []).map((value) => ({ value, label: t.taxIdentifierTypes[value] }))}
+          onChange={(value) => setType((value as TaxIdentifierType | null) ?? undefined)}
+        />
+      )}
+      {type ? (
+        <TaxIdentifierValueField
+          field={fields.value!}
+          label={t.fields.taxIdentifierValue}
+          t={t}
+          type={type}
+          takenBy={takenBy}
+        />
       ) : null}
     </div>
   );
@@ -328,7 +276,7 @@ export function AddressFields({ fields, t, locale }: WithLocale) {
   );
 }
 
-/** Título com contador de uma lista dentro do formulário de cadastro (documentos, endereços). */
+/** Título com contador de uma lista dentro do formulário de cadastro (números fiscais, endereços). */
 export function ListItemHeader({
   title,
   onRemove,

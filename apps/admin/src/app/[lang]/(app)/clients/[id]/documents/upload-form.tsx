@@ -2,26 +2,38 @@
 
 import { format } from "@repo/i18n/format";
 import { buttonClass } from "@repo/ui/dashboard/styles";
-import { Field, fieldClass, PendingButton } from "@repo/ui/form";
+import { Field, PendingButton } from "@repo/ui/form";
 import { toast } from "@repo/ui/toaster";
 import {
-  ATTACHMENT_ACCEPT,
-  type AttachmentKind,
-  attachmentSchema,
-  checkAttachmentFile,
+  checkDocumentFile,
   contentTypeOf,
-  MAX_ATTACHMENT_NAME_LENGTH,
-  MAX_FILES_PER_ATTACHMENT,
+  DOCUMENT_FILE_ACCEPT,
+  MAX_FILES_PER_DOCUMENT,
   MAX_FILES_PER_REQUEST,
-} from "@repo/validation/attachments";
+  PARTY_DOCUMENT_CATALOG,
+  type PartyDocumentType,
+  partyDocumentSchema,
+} from "@repo/validation/party-documents";
 import { AlertCircle, Upload, X } from "lucide-react";
 import { type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
-import type { Attachment } from "@/lib/clients-api";
-import { requestAttachmentUploadsAction, saveAttachmentUploadAction } from "../../actions";
-import { fileCountText, formatBytes } from "../../_components/attachment-text";
+import type { PartyDocument } from "@/lib/clients-api";
+import { requestDocumentUploadsAction, saveDocumentUploadAction } from "../../actions";
+import {
+  type DocumentFormValues,
+  documentInput,
+  EMPTY_DOCUMENT_VALUES,
+  fileCountText,
+  formatBytes,
+} from "../../_components/document-text";
 import { apiErrorMessage } from "../../_components/feedback";
 import type { ClientsText, ErrorsText } from "../../_components/types";
-import { FileTypeIcon, KindField } from "./attachment-parts";
+import {
+  type DocumentFieldErrors,
+  DocumentFields,
+  fieldErrorsFromApi,
+  fieldErrorsFromIssues,
+  FileTypeIcon,
+} from "./document-parts";
 
 /** Arquivo escolhido para enviar. */
 type Picked = {
@@ -36,21 +48,22 @@ type Picked = {
 };
 
 type Phase = "idle" | "uploading" | "saving";
-type FieldErrors = { kind?: string; name?: string; files?: string };
+type FieldErrors = DocumentFieldErrors & { files?: string };
 type ApiFailure = { code: string; details?: unknown };
 
 /** Envios ao armazenamento ao mesmo tempo. */
 const PARALLEL_UPLOADS = 3;
 
 /**
- * Envio de um documento novo (tipo, nome e arquivos) ou de mais arquivos num documento
- * (`attachment`). O arquivo não passa pelo servidor do painel: a Server Action pede as
+ * Envio de um documento novo (tipo, dados de emissão e arquivos) ou de mais arquivos num
+ * documento (`document`). O arquivo não passa pelo servidor do painel: a Server Action pede as
  * URLs assinadas, o navegador envia cada arquivo direto ao armazenamento (com o progresso)
  * e outra Server Action registra. Fechar o modal no meio cancela os envios.
  */
 export function UploadForm({
   clientId,
-  attachment,
+  document,
+  canSensitive,
   locale,
   t,
   errors,
@@ -58,15 +71,17 @@ export function UploadForm({
 }: {
   clientId: string;
   /** Documento que recebe os arquivos; sem ele, é um documento novo. */
-  attachment?: Attachment;
+  document?: PartyDocument;
+  /** Pode informar números sensíveis (`admin.clients.sensitive.view`). */
+  canSensitive: boolean;
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
   onDone: () => void;
 }) {
-  const a = t.attachments;
-  const [kind, setKind] = useState<string | null>(null);
-  const [name, setName] = useState("");
+  const a = t.partyDocuments;
+  const [type, setType] = useState<string | null>(null);
+  const [values, setValues] = useState<DocumentFormValues>(EMPTY_DOCUMENT_VALUES);
   const [picked, setPicked] = useState<Picked[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -84,8 +99,10 @@ export function UploadForm({
   }, []);
 
   const busy = phase !== "idle";
-  const existing = attachment?.files.length ?? 0;
-  const limit = Math.min(MAX_FILES_PER_REQUEST, MAX_FILES_PER_ATTACHMENT - existing);
+  const existing = document?.files.length ?? 0;
+  const limit = Math.min(MAX_FILES_PER_REQUEST, MAX_FILES_PER_DOCUMENT - existing);
+  // Sem a permissão, o número sensível não é informado (a API responderia 403).
+  const lockedNumber = !canSensitive && !!type && PARTY_DOCUMENT_CATALOG[type as PartyDocumentType].sensitive;
   const done = picked.filter((item) => item.progress >= 1).length;
 
   /** Tira os erros destes campos (a pessoa mexeu neles). */
@@ -102,14 +119,14 @@ export function UploadForm({
     if (count === 0) return a.problems.noFiles;
     if (count <= limit) return undefined;
     return limit < MAX_FILES_PER_REQUEST
-      ? format(a.problems.attachmentFull, { count: existing, max: MAX_FILES_PER_ATTACHMENT, extra: count - limit })
+      ? format(a.problems.documentFull, { count: existing, max: MAX_FILES_PER_DOCUMENT, extra: count - limit })
       : format(a.problems.tooMany, { max: MAX_FILES_PER_REQUEST, extra: count - limit });
   }
 
   function addFiles(list: FileList | null) {
     if (!list?.length || busy) return;
     const added = Array.from(list, (file) => {
-      const problem = checkAttachmentFile(file);
+      const problem = checkDocumentFile(file);
       return { id: nextId.current++, file, problem: problem ? problemText(problem) : null, failed: null, progress: 0 };
     });
     setPicked((current) => [...current, ...added]);
@@ -125,15 +142,19 @@ export function UploadForm({
   const update = (id: number, changes: Partial<Picked>) =>
     setPicked((current) => current.map((item) => (item.id === id ? { ...item, ...changes } : item)));
 
-  /** Confere tipo, nome e arquivos antes de pedir as URLs. */
+  /** Dados de emissão que o tipo aceita (e que a pessoa pode informar). */
+  function details() {
+    const input = documentInput(type, values);
+    if (lockedNumber) delete input.number;
+    return input;
+  }
+
+  /** Confere tipo, dados e arquivos antes de pedir as URLs. */
   function validate(): boolean {
     const found: FieldErrors = {};
-    if (!attachment) {
-      const parsed = attachmentSchema.safeParse({ kind: kind ?? undefined, name: name || undefined });
-      for (const issue of parsed.error?.issues ?? []) {
-        const key = issue.path[0] as keyof FieldErrors;
-        found[key] ??= (t.validation as Record<string, string>)[issue.message] ?? t.validation.invalid;
-      }
+    if (!document) {
+      const parsed = partyDocumentSchema.safeParse(details());
+      if (!parsed.success) Object.assign(found, fieldErrorsFromIssues(parsed.error.issues, t));
     }
     const files = countError(picked.length) ?? (picked.some((item) => item.problem) ? a.problems.fixFiles : undefined);
     if (files) found.files = files;
@@ -182,7 +203,7 @@ export function UploadForm({
   function fail(error: ApiFailure, files: Picked[]) {
     setPhase("idle");
     setPicked((current) => current.map((item) => ({ ...item, progress: 0 })));
-    if (error.code === "ATTACHMENT_FILE_INVALID") {
+    if (error.code === "PARTY_DOCUMENT_FILE_INVALID") {
       const { fileName = "", reason = "" } = (error.details ?? {}) as { fileName?: string; reason?: string };
       // `unsupportedType` aqui é o conteúdo (conferido nos primeiros bytes), não a extensão.
       const message = problemText(reason === "unsupportedType" ? "unsupportedContent" : reason);
@@ -204,11 +225,9 @@ export function UploadForm({
           found.files = a.problems.fixFiles;
         } else if (field === "files") {
           found.files = code === "tooMany" ? countError(picked.length) : t.validation.invalid;
-        } else if (field === "kind" || field === "name") {
-          found[field] = (t.validation as Record<string, string>)[code] ?? t.validation.invalid;
         }
       }
-      setFieldErrors(found);
+      setFieldErrors({ ...fieldErrorsFromApi(error, t), ...found });
       setFormError(t.formError);
       return;
     }
@@ -223,7 +242,7 @@ export function UploadForm({
     setFormError(null);
     setPhase("uploading");
 
-    const tickets = await requestAttachmentUploadsAction({
+    const tickets = await requestDocumentUploadsAction({
       lang: locale,
       clientId,
       files: files.map(({ file }) => ({
@@ -242,13 +261,13 @@ export function UploadForm({
 
     setPhase("saving");
     const uploaded = files.map(({ file }, index) => ({ uploadKey: tickets.data[index]!.uploadKey, fileName: file.name }));
-    const saved = await saveAttachmentUploadAction(
-      attachment
-        ? { lang: locale, clientId, attachmentId: attachment.id, files: uploaded }
-        : { lang: locale, clientId, kind: kind as AttachmentKind, name: name.trim(), files: uploaded },
+    const saved = await saveDocumentUploadAction(
+      document
+        ? { lang: locale, clientId, documentId: document.id, files: uploaded }
+        : { lang: locale, clientId, type: type as PartyDocumentType, details: details(), files: uploaded },
     );
     if (!saved.ok) return fail(saved.error, files);
-    toast.success(attachment ? a.flash.filesAdded : a.flash.added);
+    toast.success(document ? a.flash.filesAdded : a.flash.added);
     onDone();
   }
 
@@ -258,9 +277,7 @@ export function UploadForm({
     addFiles(event.dataTransfer.files);
   }
 
-  const other = kind === "OTHER";
-
-  return (
+    return (
     <form onSubmit={submit} noValidate className="space-y-4" aria-busy={busy || undefined}>
       {formError ? (
         <p
@@ -272,50 +289,36 @@ export function UploadForm({
         </p>
       ) : null}
 
-      {attachment ? (
+      {document ? (
         <p className="text-xs text-ink-muted">
           {fileCountText(a, locale, existing)} · {a.hints.addFiles}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <KindField
-            id="attachment-kind"
-            name="kind"
-            error={fieldErrors.kind}
-            disabled={busy}
-            onChange={(value) => {
-              setKind(value);
-              clearErrors("kind", "name");
-            }}
-            t={t}
-          />
-          <Field
-            id="attachment-name"
-            label={a.fields.name}
-            required={other}
-            error={fieldErrors.name}
-            hint={other ? a.hints.nameOther : a.hints.name}
-          >
-            <input
-              id="attachment-name"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                clearErrors("name");
-              }}
-              maxLength={MAX_ATTACHMENT_NAME_LENGTH}
-              placeholder={other ? a.placeholders.nameOther : a.placeholders.name}
-              autoComplete="off"
-              disabled={busy}
-              aria-invalid={!!fieldErrors.name || undefined}
-              aria-describedby={fieldErrors.name ? "attachment-name-error" : "attachment-name-hint"}
-              className={fieldClass(!!fieldErrors.name)}
-            />
-          </Field>
-        </div>
+        <DocumentFields
+          idPrefix="document"
+          values={values}
+          errors={fieldErrors}
+          onChange={(patch) => {
+            setValues((current) => ({ ...current, ...patch }));
+            setFieldErrors((current) => {
+              const next = { ...current };
+              for (const key of Object.keys(patch)) delete next[key as keyof FieldErrors];
+              return next;
+            });
+          }}
+          type={type}
+          onTypeChange={(value) => {
+            setType(value);
+            clearErrors("type", "name", "number", "issuingCountry", "expiryDate");
+          }}
+          canSensitive={canSensitive}
+          disabled={busy}
+          locale={locale}
+          t={t}
+        />
       )}
 
-      <Field id="attachment-files" label={a.fields.files} required error={fieldErrors.files} hint={a.hints.files}>
+      <Field id="document-files" label={a.fields.files} required error={fieldErrors.files} hint={a.hints.files}>
         <label
           onDragOver={(event) => {
             event.preventDefault();
@@ -335,13 +338,13 @@ export function UploadForm({
           <span className="text-sm font-medium text-ink-soft">{a.dropTitle}</span>
           <span className="text-xs text-ink-muted">{a.dropAction}</span>
           <input
-            id="attachment-files"
+            id="document-files"
             type="file"
             multiple
-            accept={ATTACHMENT_ACCEPT}
+            accept={DOCUMENT_FILE_ACCEPT}
             disabled={busy}
             aria-invalid={!!fieldErrors.files || undefined}
-            aria-describedby={fieldErrors.files ? "attachment-files-error" : "attachment-files-hint"}
+            aria-describedby={fieldErrors.files ? "document-files-error" : "document-files-hint"}
             onChange={(event) => {
               addFiles(event.currentTarget.files);
               // Escolher o mesmo arquivo de novo (depois de tirá-lo) dispara o `change`.

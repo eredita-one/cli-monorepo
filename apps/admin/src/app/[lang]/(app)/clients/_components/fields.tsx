@@ -11,18 +11,18 @@ import {
   SelectField,
   type SelectOption,
 } from "@repo/ui/form";
-import type { DocumentType } from "@repo/validation/documents";
+import type { TaxIdentifierType } from "@repo/validation/tax-identifiers";
 import type { AnyField, ClientsText } from "./types";
 
 // Campos do cadastro de clientes ligados ao Conform: nome, valor inicial, erro embaixo
 // (traduzido do código, venha do navegador ou da API) e `aria-*`.
 
-/** Mensagem do primeiro erro do campo. `takenBy`: nome de quem já tem o documento. */
+/** Mensagem do primeiro erro do campo. `takenBy`: nome de quem já tem o número fiscal. */
 export function errorOf(field: AnyField, t: ClientsText, takenBy?: string): string | undefined {
   const code = field.errors?.[0];
   if (!code) return undefined;
-  if (code === "documentTaken" && takenBy) {
-    return format(t.validation.documentTakenBy, { name: takenBy });
+  if (code === "taxIdentifierTaken" && takenBy) {
+    return format(t.validation.taxIdentifierTakenBy, { name: takenBy });
   }
   const messages: Record<string, string> = t.validation;
   return messages[code] ?? t.validation.invalid;
@@ -180,50 +180,36 @@ export function PhoneInputField({ field, label, t, locale, className }: Common &
   );
 }
 
-/** Máscara de digitação de cada documento (o passaporte vai em texto livre). */
-const DOCUMENT_MASKS = {
+/** Máscara de digitação de cada número fiscal. */
+const TAX_IDENTIFIER_MASKS = {
   CPF: "cpf",
   CNPJ: "cnpj",
   CODICE_FISCALE: "codiceFiscale",
   PARTITA_IVA: "partitaIva",
-} as const satisfies Partial<Record<DocumentType, string>>;
+} as const satisfies Record<TaxIdentifierType, string>;
 
-/** Número do documento com a máscara do tipo; passaporte em texto. */
-export function DocumentNumberField({
+/** Valor do número fiscal com a máscara do tipo. */
+export function TaxIdentifierValueField({
   field,
   label,
   t,
   type,
   takenBy,
   className,
-}: Common & { type: DocumentType; takenBy?: string }) {
+}: Common & { type: TaxIdentifierType; takenBy?: string }) {
   const error = errorOf(field, t, takenBy);
-  const aria = {
-    id: field.id,
-    name: field.name,
-    "aria-invalid": field.errors ? true : undefined,
-    "aria-describedby": field.errors ? field.errorId : undefined,
-  };
   return (
     <Field id={field.id} label={label} error={error} required className={className}>
-      {type === "PASSPORT" ? (
-        <input
-          key={`${field.key}-${type}`}
-          {...aria}
-          defaultValue={initial(field)}
-          maxLength={30}
-          autoComplete="off"
-          className={`${fieldClass(!!field.errors)} uppercase`}
-        />
-      ) : (
-        <MaskedInput
-          key={`${field.key}-${type}`}
-          {...aria}
-          kind={DOCUMENT_MASKS[type]}
-          defaultValue={initial(field)}
-          invalid={!!field.errors}
-        />
-      )}
+      <MaskedInput
+        key={`${field.key}-${type}`}
+        id={field.id}
+        name={field.name}
+        aria-invalid={field.errors ? true : undefined}
+        aria-describedby={field.errors ? field.errorId : undefined}
+        kind={TAX_IDENTIFIER_MASKS[type]}
+        defaultValue={initial(field)}
+        invalid={!!field.errors}
+      />
     </Field>
   );
 }

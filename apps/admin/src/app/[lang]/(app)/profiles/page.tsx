@@ -47,7 +47,7 @@ async function NewProfileButton({ locale, label }: { locale: Locale; label: stri
   );
 }
 
-const APP_ORDER: StaffApp[] = ["ADMIN", "CONSULTOR", "CONTABIL"];
+const APP_ORDER: StaffApp[] = ["ADMIN", "CONSULTANT", "ACCOUNTING"];
 
 async function ProfilesByApp({ locale }: { locale: Locale }) {
   const dict = await getDictionary();

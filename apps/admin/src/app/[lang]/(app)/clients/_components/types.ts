@@ -1,6 +1,6 @@
 import type { FieldMetadata, SubmissionResult } from "@conform-to/react";
 import type { Dictionary } from "@/i18n/types";
-import type { DocumentMatch, PossibleDuplicate } from "@/lib/clients-api";
+import type { PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
 
 export type ClientsText = Dictionary["clients"];
 export type ErrorsText = Dictionary["errors"];
@@ -13,11 +13,11 @@ export type ClientFormState = {
   ok?: boolean;
   /** Erro geral (código da API): aparece no formulário e no snackbar. */
   error?: { code: string; details?: unknown };
-  /** Novo cliente com documento de pessoa já cadastrada (409 PERSON_DOCUMENT_MATCH). */
-  match?: DocumentMatch;
-  /** Novo cliente sem documento, com o mesmo nome de outra pessoa. */
+  /** Novo cliente com número fiscal de pessoa já cadastrada (409 TAX_IDENTIFIER_MATCH). */
+  match?: TaxIdentifierMatch;
+  /** Novo cliente sem número fiscal, com o mesmo nome de outra pessoa. */
   duplicates?: PossibleDuplicate[];
-  /** Quem já tem o documento (409 PERSON_DOCUMENT_TAKEN), para a mensagem do campo. */
+  /** Quem já tem o número fiscal (409 TAX_IDENTIFIER_TAKEN), para a mensagem do campo. */
   takenBy?: string;
 } | null;
 

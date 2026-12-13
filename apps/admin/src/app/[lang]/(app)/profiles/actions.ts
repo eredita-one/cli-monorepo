@@ -16,7 +16,7 @@ export async function createProfileAction(
   const locale = localeOf(formData);
   const result = await attempt(locale, () =>
     adminApi.createProfile({
-      // A API valida o app (só ADMIN, CONSULTOR ou CONTABIL).
+      // A API valida o app (só ADMIN, CONSULTANT ou ACCOUNTING).
       app: text(formData, "app") as StaffApp,
       name: text(formData, "name"),
       description: text(formData, "description") || undefined,

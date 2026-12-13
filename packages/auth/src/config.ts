@@ -1,13 +1,13 @@
 // Configuração de login de cada app. Seguro para proxy, servidor e Client Components.
 
 /** Apps da equipe interna (iguais aos da API). */
-export type StaffApp = "ADMIN" | "CONSULTOR" | "CONTABIL";
+export type StaffApp = "ADMIN" | "CONSULTANT" | "ACCOUNTING";
 
 /** Nome (marca) de cada app da equipe. Não se traduz. */
 export const STAFF_APP_NAMES: Record<StaffApp, string> = {
   ADMIN: "Eredità ONE",
-  CONSULTOR: "Eredità Partner",
-  CONTABIL: "Contábil",
+  CONSULTANT: "Eredità Partner",
+  ACCOUNTING: "Contábil",
 };
 
 export type StaffAuthConfig = {

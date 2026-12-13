@@ -8,14 +8,14 @@ import { ModalDialog } from "@repo/ui/dialog";
 import { PendingButton } from "@repo/ui/form";
 import { createClientSchema } from "@repo/validation/clients";
 import {
-  DOCUMENT_CATALOG,
-  DOCUMENT_TYPES,
   type PersonType,
-} from "@repo/validation/documents";
+  TAX_IDENTIFIER_CATALOG,
+  TAX_IDENTIFIER_TYPES,
+} from "@repo/validation/tax-identifiers";
 import { Building2, ExternalLink, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import type { DocumentMatch, PossibleDuplicate } from "@/lib/clients-api";
+import type { PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
 import { createClientAction, linkClientAction } from "../actions";
 import { FormErrorBanner, useActionFeedback } from "../_components/feedback";
 import { FormSection } from "../_components/form-section";
@@ -25,12 +25,11 @@ import {
   BirthFields,
   CivilFields,
   ContactFields,
-  DocumentFields,
   LegalIdentityFields,
   ListItemHeader,
   NaturalIdentityFields,
   NotesFields,
-  ParentsFields,
+  TaxIdentifierFields,
 } from "../_components/sections";
 import type { AnyFields, ClientsText, ErrorsText, ListIntents } from "../_components/types";
 
@@ -38,7 +37,7 @@ type Props = {
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
-  /** Pode informar estado civil, regime, CPF e passaporte (dados sensíveis). */
+  /** Pode informar estado civil, CPF e codice fiscale (dados sensíveis). */
   canChangeSensitive: boolean;
 };
 
@@ -125,11 +124,11 @@ function CreateForm({
     if (confirmRef.current) confirmRef.current.value = "";
   }, [state]);
 
-  const documentTypes = DOCUMENT_TYPES.filter((documentType) => {
-    const rule = DOCUMENT_CATALOG[documentType];
-    return rule.personType === type && (canChangeSensitive || !rule.sensitive);
+  const taxIdentifierTypes = TAX_IDENTIFIER_TYPES.filter((taxType) => {
+    const rule = TAX_IDENTIFIER_CATALOG[taxType];
+    return rule.partyType === type && (canChangeSensitive || !rule.sensitive);
   });
-  const documents = f.documents!.getFieldList();
+  const taxIdentifiers = f.taxIdentifiers!.getFieldList();
   const addresses = f.addresses!.getFieldList();
   const natural = type === "NATURAL_PERSON";
 
@@ -171,10 +170,7 @@ function CreateForm({
               <BirthFields fields={f} form={lists} t={t} locale={locale} />
             </FormSection>
             <FormSection title={t.sections.civil}>
-              <CivilFields fields={f} t={t} locale={locale} restricted={!canChangeSensitive} />
-            </FormSection>
-            <FormSection title={t.sections.parents}>
-              <ParentsFields fields={f} t={t} />
+              <CivilFields fields={f} t={t} restricted={!canChangeSensitive} />
             </FormSection>
           </>
         ) : (
@@ -188,37 +184,44 @@ function CreateForm({
         </FormSection>
 
         <FormSection
-          title={t.sections.documents}
-          description={natural && !canChangeSensitive ? t.hints.sensitiveDocuments : undefined}
+          title={t.sections.taxIdentifiers}
+          description={natural && !canChangeSensitive ? t.hints.sensitiveTaxIdentifiers : undefined}
         >
           <div className="space-y-3">
-            {documents.length === 0 ? <p className="text-xs text-ink-faint">{t.hints.noDocuments}</p> : null}
-            {documents.map((doc, index) => (
-              <div key={doc.key} className="rounded-lg border border-line-soft p-3">
+            {taxIdentifiers.length === 0 ? <p className="text-xs text-ink-faint">{t.hints.noTaxIdentifiers}</p> : null}
+            {taxIdentifiers.map((item, index) => (
+              <div key={item.key} className="rounded-lg border border-line-soft p-3">
                 <ListItemHeader
-                  title={format(t.values.documentItem, { n: index + 1 })}
+                  title={format(t.values.taxIdentifierItem, { n: index + 1 })}
                   removeLabel={t.actions.remove}
-                  onRemove={() => lists.remove({ name: f.documents!.name, index })}
+                  onRemove={() => lists.remove({ name: f.taxIdentifiers!.name, index })}
                 />
-                <DocumentFields
-                  fields={doc.getFieldset() as AnyFields}
+                <TaxIdentifierFields
+                  fields={item.getFieldset() as AnyFields}
                   t={t}
-                  locale={locale}
-                  types={documentTypes}
+                  types={taxIdentifierTypes}
                   takenBy={state?.takenBy}
                 />
               </div>
             ))}
-            {documentTypes.length > 0 ? (
+            {taxIdentifiers.length < taxIdentifierTypes.length ? (
               <button
                 type="button"
                 onClick={() =>
-                  lists.insert({ name: f.documents!.name, defaultValue: { type: documentTypes[0] } })
+                  lists.insert({
+                    name: f.taxIdentifiers!.name,
+                    defaultValue: {
+                      // Já sugere um tipo que ainda não está na lista (um de cada).
+                      type: taxIdentifierTypes.find(
+                        (taxType) => !taxIdentifiers.some((entry) => entry.getFieldset().type?.value === taxType),
+                      ),
+                    },
+                  })
                 }
                 className={buttonClass("outline", "sm")}
               >
                 <Plus aria-hidden />
-                {t.actions.addDocument}
+                {t.actions.addTaxIdentifier}
               </button>
             ) : null}
           </div>
@@ -294,9 +297,9 @@ function CreateForm({
 }
 
 /**
- * Documento de uma pessoa já cadastrada. Se ela já é cliente, leva à ficha; senão,
+ * Número fiscal de uma pessoa já cadastrada. Se ela já é cliente, leva à ficha; senão,
  * pergunta se vincula (os dados dela prevalecem) ou volta ao formulário para trocar o
- * documento (que fica marcado).
+ * número (que fica marcado).
  */
 function MatchDialog({
   open,
@@ -308,7 +311,7 @@ function MatchDialog({
 }: {
   open: boolean;
   onClose: () => void;
-  match?: DocumentMatch;
+  match?: TaxIdentifierMatch;
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -317,7 +320,7 @@ function MatchDialog({
   useActionFeedback(state, { errors });
   if (!match) return null;
   const name = <strong className="font-semibold text-ink">{match.name}</strong>;
-  const document = t.documentTypes[match.documentType];
+  const document = t.taxIdentifierTypes[match.type];
 
   return (
     <ModalDialog
@@ -342,7 +345,7 @@ function MatchDialog({
       ) : (
         <form action={linkAction}>
           <input type="hidden" name="lang" value={locale} />
-          <input type="hidden" name="personId" value={match.personId} />
+          <input type="hidden" name="partyId" value={match.partyId} />
           <p className="text-sm text-ink-soft">{richFormat(t.match.body, { name, document })}</p>
           <p className="mt-2 text-sm font-medium text-ink">{t.match.question}</p>
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">{t.match.keepData}</p>
@@ -358,7 +361,7 @@ function MatchDialog({
   );
 }
 
-/** Mesmo nome sem documento: mostra quem já existe e deixa cadastrar mesmo assim. */
+/** Mesmo nome sem número fiscal: mostra quem já existe e deixa cadastrar mesmo assim. */
 function DuplicateDialog({
   open,
   onClose,
@@ -379,7 +382,7 @@ function DuplicateDialog({
       <p className="text-sm text-ink-soft">{t.duplicate.body}</p>
       <ul className="mt-3 divide-y divide-line-soft rounded-lg border border-line">
         {matches.map((match) => (
-          <li key={match.personId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
+          <li key={match.partyId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
             <span className="flex flex-col">
               <strong className="text-sm font-semibold text-ink">{match.name}</strong>
               {match.birthDate ? (

@@ -2,24 +2,31 @@ import { format } from "@repo/i18n/format";
 import { countryName } from "@repo/validation/countries";
 import { formatPhone } from "@repo/validation/phones";
 import type { AuditLogEntry } from "@/lib/clients-api";
-import { attachmentLabel, fileCountText } from "../../_components/attachment-text";
+import { documentLabel, fileCountText } from "../../_components/document-text";
 import { formatCivilDate } from "../../_components/format";
 import type { ClientsText } from "../../_components/types";
 
-// Tradução dos eventos da auditoria (`person_audit_log`) em frases legíveis. A API grava os
+// Tradução dos eventos da auditoria (histórico da parte e do cliente) em frases legíveis. A API grava os
 // dados sensíveis já mascarados ("•••" e números de CPF/passaporte mascarados): aqui só se
 // formata o que veio. Evento ou campo desconhecido não quebra a tela.
 
 const MASKED = "•••";
 
-export type EventCategory = "profile" | "documents" | "addresses" | "attachments" | "other";
+export type EventCategory =
+  | "profile"
+  | "taxIdentifiers"
+  | "documents"
+  | "addresses"
+  | "relationships"
+  | "commercial"
+  | "other";
 
 export type DescribedChange = { label: string; from: string; to: string };
 
 export type DescribedEvent = {
   category: EventCategory;
   /** Ícone específico dentro da categoria. */
-  kind: "created" | "updated" | "role" | "document" | "address" | "attachment" | "other";
+  kind: "created" | "updated" | "role" | "taxIdentifier" | "document" | "address" | "relationship" | "client" | "other";
   title: string;
   /** Linhas de apoio (ex.: "Antes: CPF •••-25"). */
   notes: string[];
@@ -27,22 +34,28 @@ export type DescribedEvent = {
   changes: DescribedChange[];
 };
 
-type Context = "profile" | "document" | "address" | "attachment";
+type Context = "profile" | "taxIdentifier" | "document" | "address" | "relationship" | "commercial";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 
-/** Rótulo traduzido de um campo, conforme o que mudou (pessoa, documento ou endereço). */
+/** Rótulo traduzido de um campo, conforme o que mudou (pessoa, número fiscal, documento…). */
 function fieldLabel(field: string, context: Context, t: ClientsText): string {
   const fields: Record<string, string> = t.fields;
+  if (context === "taxIdentifier" && field === "value") return t.fields.taxIdentifierValue;
   if (context === "document") {
-    if (field === "number") return t.fields.documentNumber;
-    if (field === "isPrimary") return t.values.primary;
+    if (field === "type") return t.partyDocuments.fields.type;
+    if (field === "name") return t.partyDocuments.fields.name;
+    if (field === "number") return t.partyDocuments.fields.number;
   }
-  if (context === "attachment") {
-    if (field === "kind") return t.attachments.fields.kind;
-    if (field === "name") return t.attachments.fields.name;
+  if (context === "relationship") {
+    const labels: Record<string, string> = t.audit.relationFields;
+    return labels[field] ?? field;
+  }
+  if (context === "commercial") {
+    const labels: Record<string, string> = t.audit.commercialFields;
+    return labels[field] ?? field;
   }
   if (context === "address") {
     if (field === "type") return t.fields.addressType;
@@ -57,7 +70,7 @@ function formatValue(field: string, value: unknown, context: Context, t: Clients
   if (value === null || value === undefined || value === "") return t.audit.emptyValue;
   if (value === MASKED) return t.values.restricted;
   if (typeof value === "boolean") return value ? t.audit.yes : t.audit.no;
-  if (field === "nationalities" && Array.isArray(value)) {
+  if (field === "citizenships" && Array.isArray(value)) {
     if (value.length === 0) return t.audit.emptyValue;
     return value
       .filter(isRecord)
@@ -68,10 +81,17 @@ function formatValue(field: string, value: unknown, context: Context, t: Clients
       })
       .join(", ");
   }
+  if (field === "interests" && Array.isArray(value)) {
+    if (value.length === 0) return t.audit.emptyValue;
+    const labels: Record<string, string> = t.audit.interests;
+    return value.map((item) => labels[str(item)] ?? str(item)).join(", ");
+  }
   if (typeof value !== "string" && typeof value !== "number") return JSON.stringify(value);
   const text = String(value);
   const lookup = (table: Record<string, string>) => table[text] ?? text;
-  if (context === "attachment" && field === "kind") return lookup(t.attachments.kinds);
+  if (context === "document" && field === "type") return lookup(t.partyDocuments.types);
+  if (context === "commercial" && field === "origin") return lookup(t.audit.origins);
+  if (context === "relationship" && field === "unionType") return lookup(t.audit.unionTypes);
   switch (field) {
     case "sex":
       return lookup(t.sexes);
@@ -82,18 +102,20 @@ function formatValue(field: string, value: unknown, context: Context, t: Clients
     case "preferredLanguage":
       return lookup(t.languages);
     case "type":
-      return context === "address" ? lookup(t.addressTypes) : lookup(t.documentTypes);
+      return context === "address" ? lookup(t.addressTypes) : text;
     case "birthDate":
+    case "deathDate":
     case "incorporationDate":
     case "issueDate":
     case "expiryDate":
+    case "startDate":
+    case "endDate":
       return formatCivilDate(locale, text) ?? text;
     case "birthCountry":
-    case "marriageCountry":
+    case "deathCountry":
     case "issuingCountry":
     case "country":
       return countryName(text, locale);
-    case "mobilePhone":
     case "phone":
       return formatPhone(text);
     default:
@@ -116,11 +138,11 @@ function changesOf(value: unknown, context: Context, t: ClientsText, locale: str
   );
 }
 
-/** "CPF •••.•••.•••-25" a partir de `{ type, number }`. */
-function documentText(value: unknown, t: ClientsText): string {
+/** "CPF •••.•••.•••-25" a partir de `{ type, value }` (o valor já vem mascarado se sensível). */
+function taxIdentifierText(value: unknown, t: ClientsText): string {
   if (!isRecord(value)) return "";
-  const type = t.documentTypes[str(value.type) as keyof ClientsText["documentTypes"]] ?? str(value.type);
-  return [type, str(value.number)].filter(Boolean).join(" ");
+  const type = t.taxIdentifierTypes[str(value.type) as keyof ClientsText["taxIdentifierTypes"]] ?? str(value.type);
+  return [type, str(value.value)].filter(Boolean).join(" ");
 }
 
 /** "Ivrea, Itália" a partir de um endereço (ou do tipo, se não houver cidade nem país). */
@@ -142,71 +164,87 @@ function fileNames(value: unknown): string {
     .join(", ");
 }
 
+/** Notas de um documento: número, emissor e datas, como estavam no evento. */
+function documentNotes(details: unknown, t: ClientsText, locale: string): string[] {
+  if (!isRecord(details)) return [];
+  const date = (key: string) => formatCivilDate(locale, str(details[key]) || null);
+  return [
+    str(details.number) ? format(t.partyDocuments.numberLabel, { number: str(details.number) }) : "",
+    str(details.issuingCountry) ? countryName(str(details.issuingCountry), locale) : "",
+    str(details.issuingAuthority),
+    str(details.issuingRegion),
+    date("issueDate") ? format(t.values.issuedOn, { date: date("issueDate")! }) : "",
+    date("expiryDate") ? format(t.values.validUntil, { date: date("expiryDate")! }) : "",
+  ].filter(Boolean);
+}
+
+/** Dados de uma relação (`details`), um por linha "Rótulo: valor". */
+function relationshipNotes(details: unknown, t: ClientsText, locale: string): string[] {
+  if (!isRecord(details)) return [];
+  return Object.entries(details)
+    .filter(([, value]) => value !== null && value !== undefined && value !== "")
+    .map(([field, value]) => `${fieldLabel(field, "relationship", t)}: ${formatValue(field, value, "relationship", t, locale)}`);
+}
+
 /** Frase, campos alterados e notas de um evento da auditoria. */
 export function describeEvent(entry: AuditLogEntry, t: ClientsText, locale: string): DescribedEvent {
   const events = t.audit.events;
+  const a = t.partyDocuments;
   const data = entry.data ?? {};
   const base = { notes: [] as string[], changes: [] as DescribedChange[] };
+  const documentName = () => documentLabel(a, data.documentType, data.name);
+  const relationship = () => {
+    const relations: Record<string, string> = t.audit.relations;
+    return { name: str(data.otherName), relation: relations[str(data.relation)] ?? str(data.relation) };
+  };
 
   switch (entry.type) {
-    case "PersonCreated": {
+    case "PartyCreated": {
       const type = t.personTypes[str(data.type) as keyof ClientsText["personTypes"]];
       return {
         ...base,
         category: "profile",
         kind: "created",
-        title: events.PersonCreated,
+        title: events.PartyCreated,
         notes: [[type, str(data.name)].filter(Boolean).join(" · ")].filter(Boolean),
       };
     }
-    case "PersonUpdated":
+    case "PartyUpdated":
       return {
         ...base,
         category: "profile",
         kind: "updated",
-        title: events.PersonUpdated,
+        title: events.PartyUpdated,
         changes: changesOf(data.changes, "profile", t, locale),
       };
-    case "PersonRoleAssigned":
+    case "PartyRoleAssigned":
       return {
         ...base,
         category: "profile",
         kind: "role",
-        title: data.linkedExisting === true ? events.PersonRoleAssignedLinked : events.PersonRoleAssigned,
+        title: data.linkedExisting === true ? events.PartyRoleAssignedLinked : events.PartyRoleAssigned,
       };
-    case "PersonDocumentAdded":
+    case "TaxIdentifierAdded":
       return {
         ...base,
-        category: "documents",
-        kind: "document",
-        title: format(events.PersonDocumentAdded, { document: documentText(data, t) }),
-        notes: data.isPrimary === true ? [t.values.primary] : [],
+        category: "taxIdentifiers",
+        kind: "taxIdentifier",
+        title: format(events.TaxIdentifierAdded, { document: taxIdentifierText(data, t) }),
       };
-    case "PersonDocumentUpdated":
+    case "TaxIdentifierUpdated":
       return {
         ...base,
-        category: "documents",
-        kind: "document",
-        title: format(events.PersonDocumentUpdated, { document: documentText({ type: data.type }, t) }),
-        changes: changesOf(data.changes, "document", t, locale),
+        category: "taxIdentifiers",
+        kind: "taxIdentifier",
+        title: format(events.TaxIdentifierUpdated, { document: taxIdentifierText({ type: data.type }, t) }),
+        changes: changesOf(data.changes, "taxIdentifier", t, locale),
       };
-    case "PersonDocumentRemoved":
+    case "TaxIdentifierRemoved":
       return {
         ...base,
-        category: "documents",
-        kind: "document",
-        title: format(events.PersonDocumentRemoved, { document: documentText(data, t) }),
-        notes: isRecord(data.newPrimary)
-          ? [format(t.audit.newPrimary, { value: documentText(data.newPrimary, t) })]
-          : [],
-      };
-    case "PersonPrimaryDocumentChanged":
-      return {
-        ...base,
-        category: "documents",
-        kind: "document",
-        title: format(events.PersonPrimaryDocumentChanged, { document: documentText(data.to, t) }),
-        notes: isRecord(data.from) ? [format(t.audit.previousValue, { value: documentText(data.from, t) })] : [],
+        category: "taxIdentifiers",
+        kind: "taxIdentifier",
+        title: format(events.TaxIdentifierRemoved, { document: taxIdentifierText(data, t) }),
       };
     case "AddressAdded":
       return {
@@ -258,49 +296,112 @@ export function describeEvent(entry: AuditLogEntry, t: ClientsText, locale: stri
           ? [format(t.audit.previousValue, { value: addressText(data.from, t, locale) })]
           : [],
       };
-    // Repositório de arquivos (aba Documentos). O evento guarda o tipo e o nome do documento
-    // como estavam na hora, para a frase continuar legível depois de remover ou renomear.
-    case "AttachmentAdded":
-    case "AttachmentFilesAdded": {
+    // Documentos da parte (aba Documentos). O evento guarda o tipo e o nome do documento como
+    // estavam na hora, para a frase continuar legível depois de remover ou renomear.
+    case "PartyDocumentAdded":
+    case "PartyDocumentFilesAdded": {
+      const added = entry.type === "PartyDocumentAdded";
       const files = Array.isArray(data.files) ? data.files.length : 0;
       return {
         ...base,
-        category: "attachments",
-        kind: "attachment",
-        title: format(entry.type === "AttachmentAdded" ? events.AttachmentAdded : events.AttachmentFilesAdded, {
-          document: attachmentLabel(t.attachments, data.kind, data.name),
-          files: fileCountText(t.attachments, locale, files),
+        category: "documents",
+        kind: "document",
+        title: format(added ? events.PartyDocumentAdded : events.PartyDocumentFilesAdded, {
+          document: documentName(),
+          files: fileCountText(a, locale, files),
         }),
-        notes: [fileNames(data.files)].filter(Boolean),
+        notes: [...(added ? documentNotes(data.details, t, locale) : []), fileNames(data.files)].filter(Boolean),
       };
     }
-    case "AttachmentUpdated":
+    case "PartyDocumentUpdated":
       return {
         ...base,
-        category: "attachments",
-        kind: "attachment",
-        title: format(events.AttachmentUpdated, { document: attachmentLabel(t.attachments, data.kind, data.name) }),
-        changes: changesOf(data.changes, "attachment", t, locale),
+        category: "documents",
+        kind: "document",
+        title: format(events.PartyDocumentUpdated, { document: documentName() }),
+        changes: changesOf(data.changes, "document", t, locale),
       };
-    case "AttachmentFileRemoved":
+    case "PartyDocumentFileRemoved":
       return {
         ...base,
-        category: "attachments",
-        kind: "attachment",
-        title: format(events.AttachmentFileRemoved, {
-          file: str(data.fileName),
-          document: attachmentLabel(t.attachments, data.kind, data.name),
+        category: "documents",
+        kind: "document",
+        title: format(events.PartyDocumentFileRemoved, { file: str(data.fileName), document: documentName() }),
+      };
+    case "PartyDocumentRemoved":
+      return {
+        ...base,
+        category: "documents",
+        kind: "document",
+        title: format(events.PartyDocumentRemoved, {
+          document: documentName(),
+          files: fileCountText(a, locale, typeof data.fileCount === "number" ? data.fileCount : 0),
         }),
       };
-    case "AttachmentRemoved":
+    // Relações: um evento em cada lado; `relation` é o que a outra pessoa é para esta.
+    case "PartyRelationshipAdded":
+    case "PartyRelationshipRemoved":
       return {
         ...base,
-        category: "attachments",
-        kind: "attachment",
-        title: format(events.AttachmentRemoved, {
-          document: attachmentLabel(t.attachments, data.kind, data.name),
-          files: fileCountText(t.attachments, locale, typeof data.fileCount === "number" ? data.fileCount : 0),
+        category: "relationships",
+        kind: "relationship",
+        title: format(
+          entry.type === "PartyRelationshipAdded" ? events.PartyRelationshipAdded : events.PartyRelationshipRemoved,
+          relationship(),
+        ),
+        notes: relationshipNotes(data.details, t, locale),
+      };
+    case "PartyRelationshipUpdated":
+      return {
+        ...base,
+        category: "relationships",
+        kind: "relationship",
+        title: format(events.PartyRelationshipUpdated, relationship()),
+        changes: changesOf(data.changes, "relationship", t, locale),
+      };
+    // Eventos do cliente (carteira e dados comerciais); todos trazem o número do cliente.
+    case "ClientCreated": {
+      const number = str(data.number);
+      const origin = str(data.origin);
+      const interests = formatValue("interests", data.interests, "commercial", t, locale);
+      return {
+        ...base,
+        category: "commercial",
+        kind: "client",
+        title: format(data.linkedExisting === true ? events.ClientCreatedLinked : events.ClientCreated, { number }),
+        notes: [
+          str(data.startDate) ? `${t.audit.commercialFields.startDate}: ${formatValue("startDate", data.startDate, "commercial", t, locale)}` : "",
+          Array.isArray(data.interests) && data.interests.length > 0 ? `${t.audit.commercialFields.interests}: ${interests}` : "",
+          origin ? `${t.audit.commercialFields.origin}: ${formatValue("origin", origin, "commercial", t, locale)}` : "",
+        ].filter(Boolean),
+      };
+    }
+    case "ClientDeactivated":
+    case "ClientReactivated":
+      return {
+        ...base,
+        category: "commercial",
+        kind: "client",
+        title: format(entry.type === "ClientDeactivated" ? events.ClientDeactivated : events.ClientReactivated, {
+          number: str(data.number),
         }),
+      };
+    case "ClientConsultantChanged": {
+      // `from` e `to` são ids de usuário: só se diz se foi definido, trocado ou retirado.
+      const title = !data.to
+        ? events.ClientConsultantRemoved
+        : !data.from
+          ? events.ClientConsultantAssigned
+          : events.ClientConsultantChanged;
+      return { ...base, category: "commercial", kind: "client", title: format(title, { number: str(data.number) }) };
+    }
+    case "ClientCommercialUpdated":
+      return {
+        ...base,
+        category: "commercial",
+        kind: "client",
+        title: format(events.ClientCommercialUpdated, { number: str(data.number) }),
+        changes: changesOf(data.changes, "commercial", t, locale),
       };
     default:
       return { ...base, category: "other", kind: "other", title: format(events.unknown, { type: entry.type }) };

@@ -6,5 +6,5 @@ import type { ClientAuthConfig } from "@repo/auth/config";
  */
 export const AUTH = {
   realm: "client",
-  cookiePrefix: "cliente",
+  cookiePrefix: "client",
 } as const satisfies ClientAuthConfig;

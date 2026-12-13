@@ -8,7 +8,7 @@ import type { ClientsText } from "../_components/types";
 
 /**
  * Cabeçalho comum a todas as abas da ficha: nome, nome de apoio (civil ou fantasia), tipo,
- * documento principal, contatos e "cliente desde". Server Component: atualiza junto com o
+ * número fiscal principal, contatos e "cliente desde". Server Component: atualiza junto com o
  * `refresh()` das gravações.
  */
 export function ClientHeader({ client, locale, t }: { client: Client; locale: string; t: ClientsText }) {
@@ -36,18 +36,18 @@ export function ClientHeader({ client, locale, t }: { client: Client; locale: st
           </h1>
           {support ? <p className="text-sm text-ink-muted">{support}</p> : null}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[13px] text-ink-soft">
-            {client.primaryDocument ? (
+            {client.mainTaxIdentifier ? (
               <span className="inline-flex items-center gap-1.5">
                 <span className="text-[11px] font-semibold text-ink-faint">
-                  {t.documentTypes[client.primaryDocument.type]}
+                  {t.taxIdentifierTypes[client.mainTaxIdentifier.type]}
                 </span>
-                <span className="font-mono">{client.primaryDocument.number}</span>
-                {client.primaryDocument.masked ? (
+                <span className="font-mono">{client.mainTaxIdentifier.value}</span>
+                {client.mainTaxIdentifier.masked ? (
                   <Lock aria-label={t.values.restricted} className="size-3 text-ink-faint" />
                 ) : null}
               </span>
             ) : (
-              <span className="text-ink-faint">{t.sheet.noPrimaryDocument}</span>
+              <span className="text-ink-faint">{t.sheet.noTaxIdentifier}</span>
             )}
             {client.email ? (
               <a href={`mailto:${client.email}`} className="inline-flex items-center gap-1.5 hover:text-brand-700">
@@ -55,10 +55,10 @@ export function ClientHeader({ client, locale, t }: { client: Client; locale: st
                 {client.email}
               </a>
             ) : null}
-            {client.mobilePhone ? (
-              <a href={`tel:${client.mobilePhone}`} className="inline-flex items-center gap-1.5 hover:text-brand-700">
+            {client.phone ? (
+              <a href={`tel:${client.phone}`} className="inline-flex items-center gap-1.5 hover:text-brand-700">
                 <Phone aria-hidden className="size-3.5" />
-                {formatPhone(client.mobilePhone)}
+                {formatPhone(client.phone)}
               </a>
             ) : null}
           </div>

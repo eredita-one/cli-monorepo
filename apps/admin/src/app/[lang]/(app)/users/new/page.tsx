@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getDictionary()).users.new };
 }
 
-const APP_ORDER: StaffApp[] = ["ADMIN", "CONSULTOR", "CONTABIL"];
+const APP_ORDER: StaffApp[] = ["ADMIN", "CONSULTANT", "ACCOUNTING"];
 
 export default async function NewUserPage() {
   const locale = await getLocale();

@@ -180,13 +180,13 @@ export function createSessionEndHandler(config: AuthConfig) {
 
 /** Porta local de cada app da equipe (a mesma dos scripts `dev`). */
 const STAFF_APP_DEV_URLS: Record<StaffApp, string> = {
-  CONTABIL: "http://localhost:3001",
+  ACCOUNTING: "http://localhost:3001",
   ADMIN: "http://localhost:3002",
-  CONSULTOR: "http://localhost:3003",
+  CONSULTANT: "http://localhost:3003",
 };
 
 /**
- * Endereço de um app da equipe: `APP_URL_ADMIN`, `APP_URL_CONSULTOR` ou `APP_URL_CONTABIL`.
+ * Endereço de um app da equipe: `APP_URL_ADMIN`, `APP_URL_CONSULTANT` ou `APP_URL_ACCOUNTING`.
  * Em desenvolvimento, sem a variável, usa a porta local; em produção, sem ela, `undefined`.
  */
 export function staffAppUrl(app: StaffApp): string | undefined {

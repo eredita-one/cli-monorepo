@@ -4,11 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./documents": "./src/documents.ts",
+    "./tax-identifiers": "./src/tax-identifiers.ts",
+    "./party-documents": "./src/party-documents.ts",
+    "./relationships": "./src/relationships.ts",
+    "./postal-code": "./src/postal-code.ts",
     "./countries": "./src/countries.ts",
     "./phones": "./src/phones.ts",
-    "./clients": "./src/clients.ts",
-    "./attachments": "./src/attachments.ts"
+    "./clients": "./src/clients.ts"
   },
   "scripts": {
     "lint": "eslint",

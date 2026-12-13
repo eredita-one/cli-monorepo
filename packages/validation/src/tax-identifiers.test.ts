@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { countryOptions, COUNTRY_CODES, isCountryCode } from "./countries";
 import {
-  availableDocumentTypes,
+  availableTaxIdentifierTypes,
   formatCnpj,
   formatCpf,
+  mainTaxIdentifier,
   normalizeCnpj,
   normalizeCodiceFiscale,
   normalizeCpf,
   normalizePartitaIva,
-  normalizePassportNumber,
-  normalizePostalCode,
-} from "./documents";
+  TAX_IDENTIFIER_TYPES,
+} from "./tax-identifiers";
 
-// Os MESMOS casos de api-backend/src/modules/persons/domain/documents.spec.ts: as duas
-// pontas precisam concordar.
+// Os MESMOS casos de api-backend/src/modules/people/domain/value-objects/tax-numbers.spec.ts:
+// as duas pontas precisam concordar.
 
 describe("CPF", () => {
   it("aceita com e sem máscara e devolve só os dígitos", () => {
@@ -53,34 +52,6 @@ describe("CNPJ", () => {
   });
 });
 
-describe("passaporte", () => {
-  it("aceita de 5 a 20 letras e números, em maiúsculas", () => {
-    expect(normalizePassportNumber(" yb 123-456 ")).toBe("YB123456");
-    expect(normalizePassportNumber("AB12")).toBeNull();
-    expect(normalizePassportNumber("AB12#45")).toBeNull();
-  });
-});
-
-describe("código postal", () => {
-  it("CEP do Brasil: 8 dígitos, com hífen", () => {
-    expect(normalizePostalCode("01310100", "BR")).toBe("01310-100");
-    expect(normalizePostalCode("01310-100", "BR")).toBe("01310-100");
-    expect(normalizePostalCode("1310-100", "BR")).toBeNull();
-  });
-
-  it("CAP da Itália: 5 dígitos", () => {
-    expect(normalizePostalCode("10015", "IT")).toBe("10015");
-    expect(normalizePostalCode("1001", "IT")).toBeNull();
-    expect(normalizePostalCode("10015-000", "IT")).toBeNull();
-  });
-
-  it("outros países: letras, números, espaço e hífen", () => {
-    expect(normalizePostalCode("sw1a 1aa", "GB")).toBe("SW1A 1AA");
-    expect(normalizePostalCode("1000-001", "PT")).toBe("1000-001");
-    expect(normalizePostalCode("#123", "PT")).toBeNull();
-  });
-});
-
 describe("codice fiscale (Itália, equivalente ao CPF)", () => {
   it("valida o caractere de controle; aceita minúsculas, espaços e a omocodia", () => {
     expect(normalizeCodiceFiscale("RSSMRA85T10A562S")).toBe("RSSMRA85T10A562S");
@@ -110,33 +81,22 @@ describe("partita IVA (Itália, equivalente ao CNPJ)", () => {
   });
 });
 
-describe("catálogo", () => {
-  it("oferece só os tipos do tipo de pessoa, sem repetir os únicos nem os sensíveis sem permissão", () => {
-    expect(availableDocumentTypes("NATURAL_PERSON", [], true)).toEqual(["CPF", "CODICE_FISCALE", "PASSPORT"]);
-    expect(availableDocumentTypes("NATURAL_PERSON", ["CPF"], true)).toEqual(["CODICE_FISCALE", "PASSPORT"]);
-    expect(availableDocumentTypes("NATURAL_PERSON", ["PASSPORT"], true)).toEqual([
-      "CPF",
-      "CODICE_FISCALE",
-      "PASSPORT",
-    ]);
-    expect(availableDocumentTypes("NATURAL_PERSON", [], false)).toEqual([]);
-    expect(availableDocumentTypes("LEGAL_ENTITY", [], false)).toEqual(["CNPJ", "PARTITA_IVA"]);
-    expect(availableDocumentTypes("LEGAL_ENTITY", ["CNPJ", "PARTITA_IVA"], true)).toEqual([]);
-  });
-});
-
-describe("países", () => {
-  it("só códigos ISO 3166-1 oficiais (os que a API aceita)", () => {
-    expect(COUNTRY_CODES).toHaveLength(249);
-    expect(isCountryCode("BR")).toBe(true);
-    // Regiões da libphonenumber-js que não são ISO: a API recusaria.
-    for (const code of ["AC", "TA", "XK"]) expect(isCountryCode(code)).toBe(false);
+describe("catálogo de números fiscais", () => {
+  it("passaporte não é número fiscal", () => {
+    expect(TAX_IDENTIFIER_TYPES).toEqual(["CPF", "CNPJ", "CODICE_FISCALE", "PARTITA_IVA"]);
+    expect(TAX_IDENTIFIER_TYPES as readonly string[]).not.toContain("PASSPORT");
   });
 
-  it("Brasil, Itália e Portugal no topo, com o nome no idioma pedido", () => {
-    const options = countryOptions("pt");
-    expect(options.slice(0, 3).map(({ code }) => code)).toEqual(["BR", "IT", "PT"]);
-    expect(options[1]!.name).toBe("Itália");
-    expect(countryOptions("it")[1]!.name).toBe("Italia");
+  it("oferece só os tipos do tipo de pessoa, sem repetir nenhum e sem os sensíveis sem permissão", () => {
+    expect(availableTaxIdentifierTypes("NATURAL_PERSON", [], true)).toEqual(["CPF", "CODICE_FISCALE"]);
+    expect(availableTaxIdentifierTypes("NATURAL_PERSON", ["CPF"], true)).toEqual(["CODICE_FISCALE"]);
+    expect(availableTaxIdentifierTypes("NATURAL_PERSON", [], false)).toEqual([]);
+    expect(availableTaxIdentifierTypes("LEGAL_ENTITY", [], false)).toEqual(["CNPJ", "PARTITA_IVA"]);
+    expect(availableTaxIdentifierTypes("LEGAL_ENTITY", ["CNPJ", "PARTITA_IVA"], true)).toEqual([]);
+  });
+
+  it("o número principal é o primeiro na ordem do catálogo", () => {
+    expect(mainTaxIdentifier([{ type: "CODICE_FISCALE" }, { type: "CPF" }])?.type).toBe("CPF");
+    expect(mainTaxIdentifier([])).toBeNull();
   });
 });
