@@ -9,9 +9,11 @@ import { setFlash } from "@repo/ui/flash";
 import {
   addressSchema,
   CLIENT_SECTIONS,
+  type CreateClientValue,
   createClientSchema,
   formFieldName,
   isClientSection,
+  linkClientSchema,
   taxIdentifierSchema,
 } from "@repo/validation/clients";
 import { acceptedDocumentFields, PARTY_DOCUMENT_TYPES, type PartyDocumentType } from "@repo/validation/party-documents";
@@ -19,9 +21,12 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { loadDictionary } from "@/i18n/get-dictionary";
 import {
+  type CandidatePage,
   type Client,
   type ClientProfile,
   clientsApi,
+  type CommercialChanges,
+  type CommercialInput,
   type CreateClientBody,
   type ExistingClient,
   type FileDisposition,
@@ -45,6 +50,28 @@ function compact<T extends Record<string, unknown>>(value: T): T {
   return Object.fromEntries(
     Object.entries(value).filter(([, item]) => item !== undefined && item !== ""),
   ) as T;
+}
+
+/** Bloco comercial do formulário → corpo da API (sem campos vazios nem lista vazia). */
+function commercialBody(value: CreateClientValue["commercial"]): CommercialInput | undefined {
+  if (!value) return undefined;
+  const { interests, ...rest } = value;
+  const body = {
+    ...compact(rest),
+    ...(interests?.length ? { interests } : {}),
+  } as CommercialInput;
+  return Object.keys(body).length > 0 ? body : undefined;
+}
+
+/** Cliente que já existe (nº e situação), para o aviso `CLIENT_ALREADY_EXISTS`. */
+function existingOf(error: ApiError): ExistingClient | undefined {
+  if (error.code !== "CLIENT_ALREADY_EXISTS") return undefined;
+  const details = (error.details ?? {}) as Partial<ExistingClient>;
+  return {
+    clientId: details.clientId ?? null,
+    number: details.number ?? null,
+    status: details.status ?? null,
+  };
 }
 
 /**
@@ -107,7 +134,7 @@ export async function createClientAction(
   if (submission.status !== "success") return { result: submission.reply() };
 
   // `citizenships` só existe na pessoa física.
-  const { taxIdentifiers, addresses, ...rest } = submission.value;
+  const { taxIdentifiers, addresses, commercial, ...rest } = submission.value;
   const { citizenships, ...profile } = rest as typeof rest & {
     citizenships?: CreateClientBody["citizenships"];
   };
@@ -118,6 +145,7 @@ export async function createClientAction(
     ...(taxIdentifiers?.length ? { taxIdentifiers: taxIdentifiers.map(compact) } : {}),
     ...(addresses?.length ? { addresses: addresses.map(compact) } : {}),
     ...(text(formData, "confirmPossibleDuplicate") === "true" ? { confirmPossibleDuplicate: true } : {}),
+    ...(commercialBody(commercial) ? { commercial: commercialBody(commercial) } : {}),
   };
 
   let created: Client;
@@ -128,6 +156,8 @@ export async function createClientAction(
     if (error.status === 401) redirect(sessionEndPath(locale));
     if (error.code === "TAX_IDENTIFIER_MATCH") {
       const match = error.details as TaxIdentifierMatch;
+      // Já é cliente: busca o número e a situação para o aviso (a ficha pode não ser visível).
+      const existing = match.clientId ? await existingFromSheet(match.clientId) : undefined;
       // Marca o número do tipo encontrado: só salva trocando-o (ou vinculando).
       const index = (taxIdentifiers ?? []).findIndex((item) => item.type === match.type);
       return {
@@ -135,8 +165,12 @@ export async function createClientAction(
           fieldErrors: index >= 0 ? { [`taxIdentifiers[${index}].value`]: ["taxIdentifierTaken"] } : {},
         }),
         match,
+        existing,
         takenBy: match.name,
       };
+    }
+    if (error.code === "CLIENT_ALREADY_EXISTS") {
+      return { result: submission.reply(), existing: existingOf(error) };
     }
     if (error.code === "CLIENT_POSSIBLE_DUPLICATE") {
       const { matches } = (error.details ?? {}) as { matches?: PossibleDuplicate[] };
@@ -147,26 +181,77 @@ export async function createClientAction(
   return flashAndOpen(locale, created.id, (t) => t.created);
 }
 
-/** "Vincular" do aviso de número fiscal: a pessoa já cadastrada vira cliente. */
+/** Lê o número e a situação de um cliente (nulos se a ficha não puder ser lida). */
+async function existingFromSheet(clientId: string): Promise<ExistingClient> {
+  try {
+    const client = await clientsApi.get(clientId);
+    return { clientId, number: client.number, status: client.status };
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return { clientId, number: null, status: null };
+  }
+}
+
+/**
+ * Vincula uma pessoa já cadastrada (do aviso de número fiscal ou da busca do cadastro),
+ * com os dados comerciais, se vierem. Já é cliente: devolve o aviso, sem sobrescrever nada.
+ */
 export async function linkClientAction(
   _state: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
   const locale = localeOf(formData);
+  const submission = parseWithZod(formData, { schema: linkClientSchema });
+  if (submission.status !== "success") return { result: submission.reply() };
+
   let linked: Client;
   try {
-    linked = await clientsApi.link(text(formData, "partyId"));
+    linked = await clientsApi.link(submission.value.partyId, commercialBody(submission.value.commercial));
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
     if (error.status === 401) redirect(sessionEndPath(locale));
-    // Virou cliente entre o aviso e o clique: abre a ficha que já existe.
-    const existing = error.details as Partial<ExistingClient> | undefined;
-    if (error.code === "CLIENT_ALREADY_EXISTS" && existing?.clientId) {
-      redirect(`/${locale}/clients/${existing.clientId}`);
-    }
-    return { error: { code: error.code, details: error.details } };
+    const existing = existingOf(error);
+    if (existing) return { result: submission.reply(), existing };
+    if (error.code === "VALIDATION_FAILED") return failure(submission, error);
+    return { result: submission.reply(), error: { code: error.code, details: error.details } };
   }
   return flashAndOpen(locale, linked.id, (t) => t.linked);
+}
+
+// ─── Carteira (situação e consultor) ──────────────────────────────────────────
+
+export async function deactivateClientAction(
+  _state: ClientFormState,
+  formData: FormData,
+): Promise<ClientFormState> {
+  return simple(formData, () => clientsApi.deactivate(text(formData, "clientId")));
+}
+
+/** Reativa. Com `open=1` (aviso do cadastro), segue para a ficha do cliente. */
+export async function reactivateClientAction(
+  _state: ClientFormState,
+  formData: FormData,
+): Promise<ClientFormState> {
+  const clientId = text(formData, "clientId");
+  if (text(formData, "open") !== "1") return simple(formData, () => clientsApi.reactivate(clientId));
+  const locale = localeOf(formData);
+  try {
+    await clientsApi.reactivate(clientId);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 401) redirect(sessionEndPath(locale));
+    return { error: { code: error.code, details: error.details } };
+  }
+  return flashAndOpen(locale, clientId, (t) => t.reactivated);
+}
+
+/** Texto vazio = sem consultor. */
+export async function changeConsultantAction(
+  _state: ClientFormState,
+  formData: FormData,
+): Promise<ClientFormState> {
+  const consultantId = text(formData, "consultantId");
+  return simple(formData, () => clientsApi.changeConsultant(text(formData, "clientId"), consultantId || null));
 }
 
 // ─── Seções da ficha ──────────────────────────────────────────────────────────
@@ -189,11 +274,16 @@ export async function updateClientSectionAction(
       const current = value[field];
       if (current !== undefined) return [field, current];
       if (field === "useSocialName") return [field, false];
-      if (field === "citizenships") return [field, []];
+      if (field === "citizenships" || field === "interests") return [field, []];
       return [field, null];
     }),
   );
-  const state = await call(locale, submission, () => clientsApi.update(text(formData, "clientId"), body));
+  const clientId = text(formData, "clientId");
+  const state = await call(locale, submission, () =>
+    section === "commercial"
+      ? clientsApi.updateCommercial(clientId, body as CommercialChanges)
+      : clientsApi.update(clientId, body),
+  );
   if (state?.ok) refresh();
   return state;
 }
@@ -458,4 +548,18 @@ export async function removeDocumentAction(
   return simple(formData, () =>
     clientsApi.removeDocument(text(formData, "clientId"), text(formData, "documentId")),
   );
+}
+
+// ─── Busca de pessoas já cadastradas (cadastro de cliente) ────────────────────
+
+/** Candidatos para o cadastro: a API só busca com 2 letras ou mais (antes disso, lista vazia). */
+export async function searchCandidatesAction(input: {
+  lang: string;
+  search: string;
+  type?: string;
+}): Promise<CallResult<CandidatePage>> {
+  const search = asText(input.search).trim().slice(0, 100);
+  const type = input.type === "NATURAL_PERSON" || input.type === "LEGAL_ENTITY" ? input.type : undefined;
+  if (search.length < 2) return { ok: true, data: { items: [], total: 0, page: 1, pageSize: 20 } };
+  return attemptCall(input.lang, () => clientsApi.candidates({ search, type, pageSize: 20 }));
 }

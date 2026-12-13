@@ -2,16 +2,31 @@ import { format } from "@repo/i18n/format";
 import { initialsOf, Kicker } from "@repo/ui/dashboard/blocks";
 import { formatPhone } from "@repo/validation/phones";
 import { Lock, Mail, Phone, ShieldAlert } from "lucide-react";
-import type { Client } from "@/lib/clients-api";
+import type { Client, Consultant } from "@/lib/clients-api";
 import { formatDate } from "../_components/format";
-import type { ClientsText } from "../_components/types";
+import { StatusBadge } from "../_components/status-badge";
+import type { ClientsText, ErrorsText } from "../_components/types";
+import { PortfolioActions } from "./portfolio-actions";
 
 /**
  * Cabeçalho comum a todas as abas da ficha: nome, nome de apoio (civil ou fantasia), tipo,
- * número fiscal principal, contatos e "cliente desde". Server Component: atualiza junto com o
- * `refresh()` das gravações.
+ * número fiscal principal, contatos, número do cliente, situação, consultor e "cliente desde".
+ * As ações da carteira só aparecem com `portfolio` (quem pode gerenciá-la). Server Component:
+ * atualiza junto com o `refresh()` das gravações.
  */
-export function ClientHeader({ client, locale, t }: { client: Client; locale: string; t: ClientsText }) {
+export function ClientHeader({
+  client,
+  locale,
+  t,
+  errors,
+  portfolio,
+}: {
+  client: Client;
+  locale: string;
+  t: ClientsText;
+  errors: ErrorsText;
+  portfolio?: { consultants: Consultant[] };
+}) {
   const natural = client.type === "NATURAL_PERSON";
   const civilName = [client.givenNames, client.familyNames].filter(Boolean).join(" ");
   const support = natural
@@ -35,6 +50,15 @@ export function ClientHeader({ client, locale, t }: { client: Client; locale: st
             {client.name}
           </h1>
           {support ? <p className="text-sm text-ink-muted">{support}</p> : null}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-[13px] text-ink-soft">
+            <span className="font-mono font-medium text-ink">{format(t.sheet.number, { number: client.number })}</span>
+            <StatusBadge status={client.status} t={t} />
+            <span className={client.consultant ? "" : "text-ink-faint"}>
+              {client.consultant
+                ? format(t.sheet.consultant, { name: client.consultant.name ?? t.sheet.formerConsultant })
+                : t.sheet.noConsultant}
+            </span>
+          </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-[13px] text-ink-soft">
             {client.mainTaxIdentifier ? (
               <span className="inline-flex items-center gap-1.5">
@@ -63,9 +87,14 @@ export function ClientHeader({ client, locale, t }: { client: Client; locale: st
             ) : null}
           </div>
         </div>
-        <span className="text-xs whitespace-nowrap text-ink-faint sm:self-start">
-          {format(t.sheet.clientSince, { date: formatDate(locale, client.createdAt) })}
-        </span>
+        <div className="flex flex-col gap-3 sm:items-end sm:self-start">
+          <span className="text-xs whitespace-nowrap text-ink-faint">
+            {format(t.sheet.clientSince, { date: formatDate(locale, client.createdAt) })}
+          </span>
+          {portfolio ? (
+            <PortfolioActions client={client} consultants={portfolio.consultants} locale={locale} t={t} errors={errors} />
+          ) : null}
+        </div>
       </div>
 
       {client.sensitiveDataVisible ? null : (

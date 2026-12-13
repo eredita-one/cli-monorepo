@@ -36,12 +36,18 @@ export const MARITAL_STATUSES = [
 export const CITIZENSHIP_ACQUISITIONS = ["BIRTH", "NATURALIZATION"] as const;
 export const ADDRESS_TYPES = ["RESIDENTIAL", "MAILING", "BUSINESS", "OTHER"] as const;
 export const LOCALES = ["it", "pt", "es", "en"] as const;
+export const CLIENT_STATUSES = ["ACTIVE", "INACTIVE"] as const;
+export const CLIENT_ORIGINS = ["REFERRAL", "WEBSITE", "SOCIAL_MEDIA", "EVENT", "PARTNER", "OTHER"] as const;
+export const CLIENT_INTEREST_TYPES = ["ITALIAN_CITIZENSHIP", "IMMIGRATION", "REAL_ESTATE", "WEALTH_ADVISORY"] as const;
 
 export type Sex = (typeof SEXES)[number];
 export type MaritalStatus = (typeof MARITAL_STATUSES)[number];
 export type CitizenshipAcquisition = (typeof CITIZENSHIP_ACQUISITIONS)[number];
 export type AddressType = (typeof ADDRESS_TYPES)[number];
 export type ClientLocale = (typeof LOCALES)[number];
+export type ClientStatus = (typeof CLIENT_STATUSES)[number];
+export type ClientOrigin = (typeof CLIENT_ORIGINS)[number];
+export type ClientInterest = (typeof CLIENT_INTEREST_TYPES)[number];
 
 // ─── Peças ────────────────────────────────────────────────────────────────────
 
@@ -169,6 +175,47 @@ function birthRules(
   });
 }
 
+// ─── Dados comerciais ─────────────────────────────────────────────────────────
+
+/** Início do relacionamento, interesses, origem e observações (a API: `CommercialFieldsDto`). */
+const commercialFields = {
+  startDate: pastDate.optional(),
+  interests: z.array(enumOf(CLIENT_INTEREST_TYPES)).max(CLIENT_INTEREST_TYPES.length, "arrayMaxSize").optional(),
+  origin: enumOf(CLIENT_ORIGINS).optional(),
+  originDetail: text(160),
+  notes: text(2000),
+};
+
+/** Interesses sem repetição; detalhe da origem só (e obrigatório) com a origem OTHER. */
+function commercialRules(
+  value: { interests?: string[]; origin?: string; originDetail?: string },
+  ctx: Context,
+) {
+  if (value.interests && new Set(value.interests).size !== value.interests.length) {
+    report(ctx, { path: ["interests"], message: "duplicate" });
+  }
+  if (value.origin === "OTHER" && !value.originDetail) {
+    report(ctx, { path: ["originDetail"], message: "required" });
+  }
+  if (value.origin !== "OTHER" && value.originDetail) {
+    report(ctx, { path: ["originDetail"], message: "notApplicable" });
+  }
+}
+
+/** Consultor escolhido (o id vem da lista da API; ela confere a elegibilidade). */
+const consultantId = z.string().trim().min(1).max(64).optional();
+
+/** Bloco `commercial` do cadastro e do vínculo (início vazio = hoje, na API). */
+const commercialInput = z
+  .object({ consultantId, ...commercialFields })
+  .superRefine(commercialRules, ALWAYS);
+
+/** Vínculo de uma pessoa já cadastrada: `partyId` e, se quiser, os dados comerciais. */
+export const linkClientSchema = z.object({
+  partyId: z.string({ error: "required" }).trim().min(1, "required"),
+  commercial: commercialInput.optional(),
+});
+
 // ─── Números fiscais ──────────────────────────────────────────────────────────
 
 const taxIdentifierFields = {
@@ -272,6 +319,7 @@ const naturalPerson = z
     ...contact,
     ...notes,
     ...lists,
+    commercial: commercialInput.optional(),
   })
   .superRefine((value, ctx) => {
     identityRules(value, ctx);
@@ -287,6 +335,7 @@ const legalEntity = z
     ...contact,
     ...notes,
     ...lists,
+    commercial: commercialInput.optional(),
   })
   .superRefine((value, ctx) => {
     taxIdentifierListRules("LEGAL_ENTITY", value.taxIdentifiers, ctx);
@@ -336,6 +385,13 @@ export const CLIENT_SECTIONS = {
   notes: {
     schema: z.object(notes),
     fields: ["notes"],
+  },
+  /** Dados comerciais: gravados em `PATCH /:id/commercial`, não no PATCH da ficha. */
+  commercial: {
+    schema: z
+      .object({ ...commercialFields, startDate: z.string({ error: "required" }).pipe(pastDate) })
+      .superRefine(commercialRules, ALWAYS),
+    fields: ["startDate", "interests", "origin", "originDetail", "notes"],
   },
 } as const;
 

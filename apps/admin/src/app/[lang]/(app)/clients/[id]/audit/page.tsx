@@ -77,6 +77,11 @@ async function ClientAudit({
         search: query.q || undefined,
       }),
     );
+  // Os eventos de consultor só têm ids: os nomes vêm da lista de consultores (sem ela, "ex-consultor").
+  const consultants = await load(() => clientsApi.consultants());
+  const consultantNames = Object.fromEntries(
+    ("data" in consultants ? consultants.data : []).map((item) => [item.id, item.name]),
+  );
   const first = await fetchPage(query.page);
   if ("error" in first) {
     if (first.error === "not-found") notFound();
@@ -104,6 +109,7 @@ async function ClientAudit({
       search={query.q}
       category={query.category}
       systemLabel={dict.common.system}
+      consultantNames={consultantNames}
       t={dict.clients}
     />
   );

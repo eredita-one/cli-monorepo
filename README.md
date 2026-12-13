@@ -149,12 +149,21 @@ passa a sua configuração:
 
 `apps/admin/src/app/[lang]/(app)/clients/`, sobre a API `/admin/clients`:
 
-- **Lista** (`/clients`): busca sem acento, filtros por tipo e país, ordem por nome ou mais
-  recentes e paginação feitas pela API, com o estado no endereço (o "voltar" funciona).
-- **Novo cliente** (`/clients/new`): escolhe pessoa física ou jurídica e preenche uma tela
+- **Lista** (`/clients`): busca sem acento (também pelo número do cliente), filtros por
+  situação (padrão: só ativos; `?status=INACTIVE|ALL`), consultor, interesse, tipo e país,
+  ordem por nome ou mais recentes e paginação feitas pela API, com o estado no endereço
+  (o "voltar" funciona). Mostra número, situação e consultor.
+- **Carteira** (cabeçalho da ficha): inativar (com confirmação), reativar e trocar o
+  consultor, só com `admin.clients.portfolio.manage` (`canManagePortfolio`). Dados
+  comerciais (início, interesses, origem, observações) ficam num cartão da aba Dados,
+  editável com `admin.clients.edit`.
+- **Novo cliente** (`/clients/new`): primeiro busca a pessoa entre as já cadastradas
+  (`/candidates`): quem já é cliente leva à ficha; quem não é pode ser registrado como
+  cliente (`/link`, com dados comerciais). Sem achar, escolhe pessoa física ou jurídica e preenche uma tela
   com todas as seções (documentos, endereços e nacionalidades em listas). Avisos: documento
   de pessoa já cadastrada (vincular ou trocar o documento) e possível cadastro repetido pelo
-  nome (cadastrar mesmo assim).
+  nome (cadastrar mesmo assim). `CLIENT_ALREADY_EXISTS` mostra número e situação, o link da
+  ficha e, se inativo, "Reativar".
 - **Ficha** (`/clients/[id]`), com abas. O cabeçalho (nome, documento principal, contatos)
   e a barra de abas ficam no `layout.tsx`; a ficha é buscada uma vez por requisição
   (`client-data.ts`, `cache()` do React). Cada aba é uma rota:

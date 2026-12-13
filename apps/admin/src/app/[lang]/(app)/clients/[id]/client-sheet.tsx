@@ -11,6 +11,7 @@ import { EditableCard } from "../_components/section-card";
 import {
   BirthFields,
   CivilFields,
+  CommercialFields,
   ContactFields,
   LegalIdentityFields,
   NaturalIdentityFields,
@@ -225,6 +226,67 @@ export function ClientSheet(props: Props) {
         />
 
         <AddressesCard client={client} locale={locale} t={t} errors={errors} canEdit={canEdit} />
+
+        <EditableCard
+          {...card}
+          section="commercial"
+          title={t.sections.commercial}
+          className="lg:col-span-2"
+          defaultValue={{
+            startDate: v(client.commercial.startDate),
+            interests: client.commercial.interests,
+            origin: v(client.commercial.origin),
+            originDetail: v(client.commercial.originDetail),
+            notes: v(client.commercial.notes),
+          }}
+          view={
+            <div className="space-y-4">
+              <InfoList
+                emptyLabel={empty}
+                restrictedLabel={t.values.restricted}
+                items={[
+                  { label: t.fields.startDate, value: date(client.commercial.startDate) },
+                  {
+                    label: t.fields.origin,
+                    value: client.commercial.origin
+                      ? [t.origins[client.commercial.origin], client.commercial.originDetail].filter(Boolean).join(" · ")
+                      : null,
+                  },
+                  {
+                    label: t.fields.interests,
+                    wide: true,
+                    value:
+                      client.commercial.interests.length > 0 ? (
+                        <ul className="flex flex-wrap gap-1.5">
+                          {client.commercial.interests.map((interest) => (
+                            <li key={interest}>
+                              <Badge>{t.interests[interest]}</Badge>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null,
+                  },
+                  {
+                    label: t.fields.notes,
+                    wide: true,
+                    value: client.commercial.notes ? (
+                      <span className="whitespace-pre-line">{client.commercial.notes}</span>
+                    ) : null,
+                  },
+                ]}
+              />
+              <p className="text-xs text-ink-faint">
+                {client.commercial.updatedBy?.name
+                  ? format(t.sheet.updatedBy, {
+                      name: client.commercial.updatedBy.name,
+                      date: formatDateTime(locale, client.commercial.updatedAt),
+                    })
+                  : format(t.sheet.updatedAt, { date: formatDateTime(locale, client.commercial.updatedAt) })}
+              </p>
+            </div>
+          }
+          renderFields={(fields) => <CommercialFields fields={fields} t={t} />}
+        />
 
         <EditableCard
           {...card}

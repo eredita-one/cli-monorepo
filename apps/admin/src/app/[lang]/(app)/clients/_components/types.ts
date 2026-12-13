@@ -1,6 +1,6 @@
 import type { FieldMetadata, SubmissionResult } from "@conform-to/react";
 import type { Dictionary } from "@/i18n/types";
-import type { PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
+import type { ExistingClient, PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
 
 export type ClientsText = Dictionary["clients"];
 export type ErrorsText = Dictionary["errors"];
@@ -15,6 +15,8 @@ export type ClientFormState = {
   error?: { code: string; details?: unknown };
   /** Novo cliente com número fiscal de pessoa já cadastrada (409 TAX_IDENTIFIER_MATCH). */
   match?: TaxIdentifierMatch;
+  /** 409 CLIENT_ALREADY_EXISTS: a pessoa já é cliente (número e situação para o aviso). */
+  existing?: ExistingClient;
   /** Novo cliente sem número fiscal, com o mesmo nome de outra pessoa. */
   duplicates?: PossibleDuplicate[];
   /** Quem já tem o número fiscal (409 TAX_IDENTIFIER_TAKEN), para a mensagem do campo. */
@@ -40,7 +42,7 @@ export type AnyField = FieldMetadata<unknown, Record<string, unknown>, string[]>
 export type AnyFields = Record<string, AnyField>;
 
 /** Valores iniciais de um formulário da ficha (texto, "on" de checkbox, listas). */
-export type FormDefaults = Record<string, string | undefined | Record<string, string>[]>;
+export type FormDefaults = Record<string, string | undefined | string[] | Record<string, string>[]>;
 
 /** As ações de lista do formulário (Conform) que os grupos de campos usam. */
 export type ListIntents = {

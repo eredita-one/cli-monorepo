@@ -4,6 +4,7 @@ import { PageHeading } from "@repo/ui/dashboard/blocks";
 import { TableSkeleton } from "@repo/ui/dashboard/skeletons";
 import { buttonClass } from "@repo/ui/dashboard/styles";
 import { parsePageSize } from "@repo/ui/dashboard/table-kit";
+import { CLIENT_INTEREST_TYPES } from "@repo/validation/clients";
 import { isCountryCode } from "@repo/validation/countries";
 import { UserPlus } from "lucide-react";
 import type { Metadata } from "next";
@@ -64,11 +65,20 @@ function parse(params: SearchParams) {
   const page = Number.parseInt(one("page"), 10);
   const type = one("type");
   const country = one("country").toUpperCase();
+  const status = one("status").toUpperCase();
+  const consultant = one("consultant");
+  const interest = one("interest");
   const filters: ClientFilters = {
     q: one("q").slice(0, 100),
     type: type === "NATURAL_PERSON" || type === "LEGAL_ENTITY" ? type : "",
     country: isCountryCode(country) ? country : "",
     sort: one("sort") === "recent" ? "recent" : "name",
+    // Sem `status` no endereço, só os ativos (padrão da carteira).
+    status: status === "INACTIVE" || status === "ALL" ? status : "ACTIVE",
+    consultant: /^[0-9a-f-]{36}$/i.test(consultant) ? consultant.toLowerCase() : "",
+    interest: (CLIENT_INTEREST_TYPES as readonly string[]).includes(interest)
+      ? (interest as ClientFilters["interest"])
+      : "",
   };
   return { page: Number.isFinite(page) && page > 1 ? page : 1, size: parsePageSize(params.size), filters };
 }
@@ -92,8 +102,12 @@ async function ClientsTable({
         type: filters.type || undefined,
         country: filters.country || undefined,
         sort: filters.sort,
+        status: filters.status === "ALL" ? undefined : filters.status,
+        consultantId: filters.consultant || undefined,
+        interest: filters.interest || undefined,
       }),
     );
+  const consultants = await load(() => clientsApi.consultants());
   const first = await fetchPage(requested);
   if ("error" in first) {
     return <Notice>{first.error === "forbidden" ? dict.common.noPermission : dict.errors.UNKNOWN}</Notice>;
@@ -118,6 +132,7 @@ async function ClientsTable({
       pageSize={size}
       perPageLabel={sharedMessages[locale].shell.perPage}
       filters={filters}
+      consultants={"data" in consultants ? consultants.data : []}
       canCreate={canEditClients(user)}
       t={dict.clients}
     />

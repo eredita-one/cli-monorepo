@@ -15,8 +15,10 @@ import {
 import { Building2, ExternalLink, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import type { PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
+import type { Consultant, ExistingClient as Existing, PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
 import { createClientAction, linkClientAction } from "../actions";
+import { CandidateSearch } from "./candidate-search";
+import { ExistingClient } from "../_components/existing-client";
 import { FormErrorBanner, useActionFeedback } from "../_components/feedback";
 import { FormSection } from "../_components/form-section";
 import { formatCivilDate, richFormat } from "../_components/format";
@@ -24,6 +26,7 @@ import {
   AddressFields,
   BirthFields,
   CivilFields,
+  CommercialFields,
   ContactFields,
   LegalIdentityFields,
   ListItemHeader,
@@ -39,16 +42,33 @@ type Props = {
   errors: ErrorsText;
   /** Pode informar estado civil, CPF e codice fiscale (dados sensíveis). */
   canChangeSensitive: boolean;
+  /** Consultores elegíveis (seletor do bloco comercial). */
+  consultants: Consultant[];
+  /** Pode reativar um cliente inativo que já existe. */
+  canManagePortfolio: boolean;
 };
 
-/** "Novo cliente": primeiro o tipo (pessoa física ou jurídica), depois o formulário dele. */
+/**
+ * "Novo cliente": primeiro a busca por quem já está cadastrado; sem achar, o tipo (pessoa
+ * física ou jurídica) e o formulário dele.
+ */
 export function NewClientForm(props: Props) {
+  const [step, setStep] = useState<"search" | "type">("search");
   const [type, setType] = useState<PersonType | null>(null);
-  if (!type) return <TypeChooser t={props.t} onChoose={setType} />;
+  if (step === "search") return <CandidateSearch {...props} onCreateNew={() => setStep("type")} />;
+  if (!type) return <TypeChooser t={props.t} onChoose={setType} onBack={() => setStep("search")} />;
   return <CreateForm key={type} {...props} type={type} onChangeType={() => setType(null)} />;
 }
 
-function TypeChooser({ t, onChoose }: { t: ClientsText; onChoose: (type: PersonType) => void }) {
+function TypeChooser({
+  t,
+  onChoose,
+  onBack,
+}: {
+  t: ClientsText;
+  onChoose: (type: PersonType) => void;
+  onBack: () => void;
+}) {
   const options = [
     { type: "NATURAL_PERSON" as const, icon: UserRound },
     { type: "LEGAL_ENTITY" as const, icon: Building2 },
@@ -74,6 +94,9 @@ function TypeChooser({ t, onChoose }: { t: ClientsText; onChoose: (type: PersonT
           </button>
         ))}
       </div>
+      <button type="button" onClick={onBack} className={`${buttonClass("ghost", "sm")} mt-3`}>
+        {t.newSearch.label}
+      </button>
     </fieldset>
   );
 }
@@ -83,6 +106,8 @@ function CreateForm({
   t,
   errors,
   canChangeSensitive,
+  consultants,
+  canManagePortfolio,
   type,
   onChangeType,
 }: Props & { type: PersonType; onChangeType: () => void }) {
@@ -160,6 +185,16 @@ function CreateForm({
           t={t}
           errors={errors}
         />
+
+        {state?.existing && !state.match ? (
+          <ExistingClient
+            existing={state.existing}
+            locale={locale}
+            t={t}
+            errors={errors}
+            canManagePortfolio={canManagePortfolio}
+          />
+        ) : null}
 
         {natural ? (
           <>
@@ -264,6 +299,10 @@ function CreateForm({
           <NotesFields fields={f} t={t} />
         </FormSection>
 
+        <FormSection title={t.sections.commercial}>
+          <CommercialFields fields={f.commercial!.getFieldset() as AnyFields} t={t} consultants={consultants} />
+        </FormSection>
+
         <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap justify-end gap-2 border-t border-line bg-canvas/95 px-1 py-3 backdrop-blur">
           <Link href={`/${locale}/clients`} className={buttonClass("outline")}>
             {t.actions.cancel}
@@ -276,6 +315,8 @@ function CreateForm({
         open={notice === "match"}
         onClose={closeNotice}
         match={state?.match}
+        existing={state?.existing}
+        canManagePortfolio={canManagePortfolio}
         locale={locale}
         t={t}
         errors={errors}
@@ -305,6 +346,8 @@ function MatchDialog({
   open,
   onClose,
   match,
+  existing,
+  canManagePortfolio,
   locale,
   t,
   errors,
@@ -312,6 +355,8 @@ function MatchDialog({
   open: boolean;
   onClose: () => void;
   match?: TaxIdentifierMatch;
+  existing?: Existing;
+  canManagePortfolio: boolean;
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -319,6 +364,8 @@ function MatchDialog({
   const [state, linkAction, linking] = useActionState(linkClientAction, null);
   useActionFeedback(state, { errors });
   if (!match) return null;
+  // Virou cliente entre o aviso e o clique: o aviso passa a mostrar o cliente que existe.
+  const alreadyClient = match.clientId ? existing : state?.existing;
   const name = <strong className="font-semibold text-ink">{match.name}</strong>;
   const document = t.taxIdentifierTypes[match.type];
 
@@ -333,13 +380,20 @@ function MatchDialog({
       {match.clientId ? (
         <>
           <p className="text-sm text-ink-soft">{richFormat(t.match.alreadyClientBody, { name, document })}</p>
+          <div className="mt-3">
+            <ExistingClient
+              bare
+              existing={alreadyClient ?? { clientId: match.clientId, number: null, status: null }}
+              locale={locale}
+              t={t}
+              errors={errors}
+              canManagePortfolio={canManagePortfolio}
+            />
+          </div>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={onClose} className={buttonClass("outline")}>
               {t.actions.cancel}
             </button>
-            <Link href={`/${locale}/clients/${match.clientId}`} className={buttonClass("primary")}>
-              {t.match.openSheet}
-            </Link>
           </div>
         </>
       ) : (
@@ -349,6 +403,17 @@ function MatchDialog({
           <p className="text-sm text-ink-soft">{richFormat(t.match.body, { name, document })}</p>
           <p className="mt-2 text-sm font-medium text-ink">{t.match.question}</p>
           <p className="mt-2 text-xs leading-relaxed text-ink-muted">{t.match.keepData}</p>
+          {state?.existing ? (
+            <div className="mt-3">
+              <ExistingClient
+                existing={state.existing}
+                locale={locale}
+                t={t}
+                errors={errors}
+                canManagePortfolio={canManagePortfolio}
+              />
+            </div>
+          ) : null}
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={onClose} className={buttonClass("outline")}>
               {t.match.dontLink}

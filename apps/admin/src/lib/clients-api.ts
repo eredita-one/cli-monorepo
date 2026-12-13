@@ -43,7 +43,7 @@ export type ClientAddress = {
 
 export type ClientCitizenship = { country: string; acquisition: CitizenshipAcquisition };
 
-/** Dados comerciais do cliente (a edição é de uma etapa futura). */
+/** Dados comerciais do cliente (`PATCH /:id/commercial`). */
 export type ClientCommercial = {
   startDate: string;
   interests: ClientInterest[];
@@ -120,6 +120,41 @@ export type ClientListItem = {
 
 export type ClientPage = { items: ClientListItem[]; total: number; page: number; pageSize: number };
 
+/** Consultor elegível (`GET /consultants`). */
+export type Consultant = { id: string; name: string };
+
+/** Pessoa já cadastrada (`GET /candidates`): `client` preenchido = já é cliente. */
+export type Candidate = {
+  partyId: string;
+  type: PersonType;
+  name: string;
+  tradeName: string | null;
+  birthDate: string | null;
+  email: string | null;
+  client: { id: string; number: string; status: ClientStatus } | null;
+};
+
+export type CandidatePage = { items: Candidate[]; total: number; page: number; pageSize: number };
+
+/** Dados comerciais enviados no cadastro e no vínculo (tudo opcional). */
+export type CommercialInput = {
+  consultantId?: string;
+  startDate?: string;
+  interests?: ClientInterest[];
+  origin?: ClientOrigin;
+  originDetail?: string;
+  notes?: string;
+};
+
+/** Alteração dos dados comerciais: ausente = não muda; `null` limpa (menos o início). */
+export type CommercialChanges = {
+  startDate?: string;
+  interests?: ClientInterest[];
+  origin?: ClientOrigin | null;
+  originDetail?: string | null;
+  notes?: string | null;
+};
+
 export type ClientListQuery = {
   page?: number;
   pageSize?: number;
@@ -154,6 +189,7 @@ export type CreateClientBody = Partial<ClientProfile> & {
   taxIdentifiers?: NewTaxIdentifier[];
   addresses?: NewAddress[];
   confirmPossibleDuplicate?: boolean;
+  commercial?: CommercialInput;
 };
 
 /** Ausente = não muda; `null` = limpa. */
@@ -285,7 +321,21 @@ export const clientsApi = {
   auditLog: (clientId: string, query: AuditLogQuery) =>
     api<AuditLogPage>(`/admin/clients/${id(clientId)}/audit${queryString(query)}`),
   create: (body: CreateClientBody) => api<Client>("/admin/clients", "POST", body),
-  link: (partyId: string) => api<Client>("/admin/clients/link", "POST", { partyId }),
+  link: (partyId: string, commercial?: CommercialInput) =>
+    api<Client>("/admin/clients/link", "POST", { partyId, ...(commercial ? { commercial } : {}) }),
+  /** Exige `admin.clients.view` + `admin.clients.edit`; busca de 2 a 100 letras. */
+  candidates: (query: { search: string; type?: PersonType; page?: number; pageSize?: number }) =>
+    api<CandidatePage>(`/admin/clients/candidates${queryString(query)}`),
+  /** Consultores elegíveis (equipe ativa com acesso ao app Consultor). */
+  consultants: () => api<Consultant[]>("/admin/clients/consultants"),
+  /** Carteira: exige `admin.clients.portfolio.manage`. Repetir a ação não muda nada. */
+  deactivate: (clientId: string) => api<Client>(`/admin/clients/${id(clientId)}/deactivate`, "POST"),
+  reactivate: (clientId: string) => api<Client>(`/admin/clients/${id(clientId)}/reactivate`, "POST"),
+  /** `null` tira o consultor; 400 CLIENT_CONSULTANT_NOT_ELIGIBLE se não for elegível. */
+  changeConsultant: (clientId: string, consultantId: string | null) =>
+    api<Client>(`/admin/clients/${id(clientId)}/consultant`, "PUT", { consultantId }),
+  updateCommercial: (clientId: string, body: CommercialChanges) =>
+    api<Client>(`/admin/clients/${id(clientId)}/commercial`, "PATCH", body),
   update: (clientId: string, body: UpdateClientBody) =>
     api<Client>(`/admin/clients/${id(clientId)}`, "PATCH", body),
 

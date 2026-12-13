@@ -436,7 +436,7 @@
     },
     "list": {
       "search": "Search clients",
-      "searchPlaceholder": "Search by name, email or CNPJ",
+      "searchPlaceholder": "Search by name, email, client number or CNPJ",
       "filters": "Filters",
       "typeFilter": "Type",
       "allTypes": "All types",
@@ -452,7 +452,10 @@
         "taxIdentifier": "Tax number",
         "phone": "Phone",
         "location": "City / country",
-        "createdAt": "Registered on"
+        "createdAt": "Registered on",
+        "number": "No.",
+        "status": "Status",
+        "consultant": "Consultant"
       },
       "showing": "Showing {from}–{to} of {total} clients",
       "page": "Page {page} of {pages}",
@@ -461,7 +464,18 @@
       "empty": "No clients registered yet.",
       "emptyHint": "Register the first client to start the portfolio.",
       "noMatch": "No clients found",
-      "noMatchHint": "Adjust the search or clear the filters."
+      "noMatchHint": "Adjust the search or clear the filters.",
+      "statusFilter": "Status",
+      "statusOptions": {
+        "ACTIVE": "Active",
+        "INACTIVE": "Inactive",
+        "ALL": "All"
+      },
+      "consultantFilter": "Consultant",
+      "allConsultants": "All consultants",
+      "interestFilter": "Interest",
+      "allInterests": "All interests",
+      "formerConsultant": "Former consultant"
     },
     "sections": {
       "identity": "Identification",
@@ -471,7 +485,8 @@
       "contact": "Contact",
       "taxIdentifiers": "Tax numbers",
       "addresses": "Addresses",
-      "notes": "Notes"
+      "notes": "Notes",
+      "commercial": "Commercial data"
     },
     "fields": {
       "givenNames": "First name",
@@ -516,7 +531,13 @@
       "stateBR": "State (UF)",
       "stateIT": "Province",
       "state": "State or region",
-      "city": "City"
+      "city": "City",
+      "startDate": "Relationship start",
+      "interests": "Interests",
+      "origin": "How they found us",
+      "originDetail": "Specify",
+      "consultant": "Consultant",
+      "clientNumber": "Client number"
     },
     "hints": {
       "socialName": "How the person prefers to be called.",
@@ -526,7 +547,9 @@
       "noCitizenships": "No citizenship provided.",
       "firstIsPrimary": "The first one in the list is the primary one.",
       "taxIdentifierTypeFixed": "The type does not change: to change it, remove it and add another one.",
-      "sensitiveTaxIdentifiers": "CPF and codice fiscale are sensitive data: adding them requires permission."
+      "sensitiveTaxIdentifiers": "CPF and codice fiscale are sensitive data: adding them requires permission.",
+      "startDateDefault": "If empty, the relationship starts today.",
+      "noInterests": "No interests listed."
     },
     "sexes": {
       "FEMALE": "Female",
@@ -607,7 +630,11 @@
       "makingPrimary": "Changing…",
       "removing": "Removing…",
       "editSection": "Edit: {section}",
-      "removeItem": "Remove this item"
+      "removeItem": "Remove this item",
+      "deactivate": "Deactivate",
+      "reactivate": "Reactivate",
+      "changeConsultant": "Change consultant",
+      "registerAsClient": "Register as client"
     },
     "sheet": {
       "clientSince": "Client since {date}",
@@ -616,7 +643,11 @@
       "updatedBy": "Updated by {name} on {date}",
       "updatedAt": "Updated on {date}",
       "sensitiveHidden": "Sensitive data appears as restricted: you are not allowed to view it.",
-      "noTaxIdentifier": "No tax number"
+      "noTaxIdentifier": "No tax number",
+      "number": "No. {number}",
+      "consultant": "Consultant: {name}",
+      "noConsultant": "No consultant",
+      "formerConsultant": "Former consultant"
     },
     "dialogs": {
       "addTaxIdentifier": "Add tax number",
@@ -660,7 +691,10 @@
       "addressAdded": "Address added.",
       "addressSaved": "Address saved.",
       "addressRemoved": "Address removed.",
-      "primaryAddress": "Primary address changed."
+      "primaryAddress": "Primary address changed.",
+      "deactivated": "Client deactivated.",
+      "reactivated": "Client reactivated.",
+      "consultantChanged": "Consultant updated."
     },
     "validation": {
       "required": "Required field.",
@@ -820,7 +854,8 @@
         "AddressRemoved": "Address removed: {address}",
         "PrimaryAddressChanged": "Primary address changed: {address}",
         "unknown": "Event recorded: {type}"
-      }
+      },
+      "formerConsultant": "Former consultant"
     },
     "partyDocuments": {
       "filter": "Group",
@@ -936,6 +971,67 @@
         "removed": "Document removed."
       },
       "numberLabel": "No. {number}"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "origins": {
+      "REFERRAL": "Referral",
+      "WEBSITE": "Website",
+      "SOCIAL_MEDIA": "Social media",
+      "EVENT": "Event",
+      "PARTNER": "Partner",
+      "OTHER": "Other"
+    },
+    "interests": {
+      "ITALIAN_CITIZENSHIP": "Italian citizenship",
+      "IMMIGRATION": "Immigration",
+      "REAL_ESTATE": "Real estate",
+      "WEALTH_ADVISORY": "Wealth advisory"
+    },
+    "portfolio": {
+      "deactivateTitle": "Deactivate client",
+      "deactivateBody": "{name} becomes inactive. Number, consultant, interests and history are kept, and you can reactivate at any time.",
+      "deactivating": "Deactivating…",
+      "reactivating": "Reactivating…",
+      "changeConsultantTitle": "Change consultant",
+      "consultantLabel": "Consultant",
+      "noConsultant": "No consultant",
+      "noConsultants": "No consultant is available right now.",
+      "changing": "Saving…"
+    },
+    "newSearch": {
+      "title": "Is the person already registered?",
+      "intro": "Search by name, company name or email before registering: if they already exist, we avoid a duplicate.",
+      "label": "Search person",
+      "placeholder": "Name, company name or email",
+      "minChars": "Type at least 2 letters.",
+      "searching": "Searching…",
+      "none": "No person found.",
+      "noneHint": "You can register a new person.",
+      "createNew": "Register a new person",
+      "born": "Born {date}",
+      "clientNumber": "Client no. {number}",
+      "open": "Open record",
+      "more": "There are more results: refine the search.",
+      "error": "The search failed. Try again.",
+      "results": "Search results"
+    },
+    "linkDialog": {
+      "title": "Register as client",
+      "body": "{name} is already registered: their data does not change, they just become a client.",
+      "submit": "Register client",
+      "submitting": "Registering…"
+    },
+    "existing": {
+      "title": "This person is already a client",
+      "body": "Client no. {number}, {status}.",
+      "bodyUnknown": "A client record already exists for this person.",
+      "open": "Open record",
+      "reactivate": "Reactivate client",
+      "reactivating": "Reactivating…",
+      "inactiveHint": "The client is inactive: you can reactivate them."
     }
   }
 }

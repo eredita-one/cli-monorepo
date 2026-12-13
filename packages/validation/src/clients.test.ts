@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLIENT_SECTIONS, createClientSchema, formFieldName, taxIdentifierSchema } from "./clients";
+import { CLIENT_SECTIONS, createClientSchema, formFieldName, linkClientSchema, taxIdentifierSchema } from "./clients";
 
 /** Erros de campo de um resultado do Zod: `{ "taxIdentifiers.0.value": ["isCpf"] }`. */
 function errorsOf(result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) {
@@ -168,5 +168,81 @@ describe("nomes de campo", () => {
     expect(formFieldName("taxIdentifiers.0.value")).toBe("taxIdentifiers[0].value");
     expect(formFieldName("citizenships.12.country")).toBe("citizenships[12].country");
     expect(formFieldName("givenNames")).toBe("givenNames");
+  });
+});
+
+describe("dados comerciais", () => {
+  const commercial = CLIENT_SECTIONS.commercial.schema;
+  const base = { startDate: "2026-01-10" };
+
+  it("aceita o mínimo e um preenchimento completo", () => {
+    expect(commercial.safeParse(base).success).toBe(true);
+    expect(
+      commercial.safeParse({
+        ...base,
+        interests: ["ITALIAN_CITIZENSHIP", "REAL_ESTATE"],
+        origin: "OTHER",
+        originDetail: "Feira em Turim",
+        notes: "Veio por indicação do contador.",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("exige o início e recusa data futura ou anterior a 1900", () => {
+    expect(errorsOf(commercial.safeParse({}))).toEqual({ startDate: ["required"] });
+    expect(errorsOf(commercial.safeParse({ startDate: "2999-01-01" }))).toEqual({ startDate: ["futureDate"] });
+    expect(errorsOf(commercial.safeParse({ startDate: "1850-01-01" }))).toEqual({ startDate: ["tooOld"] });
+    expect(errorsOf(commercial.safeParse({ startDate: "2026-02-30" }))).toEqual({ startDate: ["invalidDate"] });
+  });
+
+  it("recusa interesse repetido ou desconhecido e origem desconhecida", () => {
+    expect(errorsOf(commercial.safeParse({ ...base, interests: ["REAL_ESTATE", "REAL_ESTATE"] }))).toEqual({
+      interests: ["duplicate"],
+    });
+    expect(errorsOf(commercial.safeParse({ ...base, interests: ["OTHER"] }))["interests.0"]).toEqual(["isIn"]);
+    expect(errorsOf(commercial.safeParse({ ...base, origin: "RADIO" })).origin).toEqual(["isIn"]);
+  });
+
+  it("detalhe da origem: obrigatório com OTHER, recusado nas outras", () => {
+    expect(errorsOf(commercial.safeParse({ ...base, origin: "OTHER" }))).toEqual({ originDetail: ["required"] });
+    expect(errorsOf(commercial.safeParse({ ...base, origin: "WEBSITE", originDetail: "x" }))).toEqual({
+      originDetail: ["notApplicable"],
+    });
+    expect(errorsOf(commercial.safeParse({ ...base, originDetail: "x" }))).toEqual({
+      originDetail: ["notApplicable"],
+    });
+  });
+
+  it("respeita os limites de texto (160 e 2000)", () => {
+    expect(
+      errorsOf(commercial.safeParse({ ...base, origin: "OTHER", originDetail: "a".repeat(161) })),
+    ).toEqual({ originDetail: ["maxLength"] });
+    expect(errorsOf(commercial.safeParse({ ...base, notes: "a".repeat(2001) }))).toEqual({ notes: ["maxLength"] });
+  });
+
+  it("o cadastro aceita o bloco comercial (tudo opcional) e aponta o caminho do erro", () => {
+    const ok = createClientSchema.safeParse({
+      type: "NATURAL_PERSON",
+      givenNames: "Ana",
+      commercial: { consultantId: "0190-abc", interests: ["IMMIGRATION"], origin: "EVENT" },
+    });
+    expect(ok.success).toBe(true);
+    const bad = createClientSchema.safeParse({
+      type: "LEGAL_ENTITY",
+      legalName: "Acme",
+      commercial: { startDate: "2999-01-01", origin: "OTHER" },
+    });
+    expect(errorsOf(bad)).toEqual({
+      "commercial.startDate": ["futureDate"],
+      "commercial.originDetail": ["required"],
+    });
+  });
+
+  it("o vínculo pede a parte e aceita o bloco comercial", () => {
+    expect(linkClientSchema.safeParse({ partyId: "abc" }).success).toBe(true);
+    expect(errorsOf(linkClientSchema.safeParse({}))).toEqual({ partyId: ["required"] });
+    expect(
+      errorsOf(linkClientSchema.safeParse({ partyId: "abc", commercial: { origin: "OTHER" } })),
+    ).toEqual({ "commercial.originDetail": ["required"] });
   });
 });

@@ -187,7 +187,12 @@ function relationshipNotes(details: unknown, t: ClientsText, locale: string): st
 }
 
 /** Frase, campos alterados e notas de um evento da auditoria. */
-export function describeEvent(entry: AuditLogEntry, t: ClientsText, locale: string): DescribedEvent {
+export function describeEvent(
+  entry: AuditLogEntry,
+  t: ClientsText,
+  locale: string,
+  consultantNames: Record<string, string> = {},
+): DescribedEvent {
   const events = t.audit.events;
   const a = t.partyDocuments;
   const data = entry.data ?? {};
@@ -387,13 +392,22 @@ export function describeEvent(entry: AuditLogEntry, t: ClientsText, locale: stri
         }),
       };
     case "ClientConsultantChanged": {
-      // `from` e `to` são ids de usuário: só se diz se foi definido, trocado ou retirado.
+      // `from` e `to` são ids de usuário: o nome vem da lista de consultores elegíveis; quem
+      // não está mais nela (ou nunca esteve) aparece como "ex-consultor".
+      const nameOf = (id: unknown) =>
+        typeof id === "string" && id ? (consultantNames[id] ?? t.audit.formerConsultant) : t.audit.emptyValue;
       const title = !data.to
         ? events.ClientConsultantRemoved
         : !data.from
           ? events.ClientConsultantAssigned
           : events.ClientConsultantChanged;
-      return { ...base, category: "commercial", kind: "client", title: format(title, { number: str(data.number) }) };
+      return {
+        ...base,
+        category: "commercial",
+        kind: "client",
+        title: format(title, { number: str(data.number) }),
+        changes: [{ label: t.fields.consultant, from: nameOf(data.from), to: nameOf(data.to) }],
+      };
     }
     case "ClientCommercialUpdated":
       return {

@@ -14,13 +14,15 @@ import {
   TableToolbar,
   TagBadge,
 } from "@repo/ui/dashboard/table-kit";
+import { CLIENT_INTEREST_TYPES, type ClientInterest } from "@repo/validation/clients";
 import { countryName, countryOptions } from "@repo/validation/countries";
 import { formatPhone } from "@repo/validation/phones";
 import { ArrowDownUp, Filter, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useState, useTransition } from "react";
-import type { ClientListItem } from "@/lib/clients-api";
+import type { ClientListItem, Consultant } from "@/lib/clients-api";
+import { StatusBadge } from "./_components/status-badge";
 import type { ClientsText } from "./_components/types";
 
 export type ClientFilters = {
@@ -28,6 +30,11 @@ export type ClientFilters = {
   type: "" | "NATURAL_PERSON" | "LEGAL_ENTITY";
   country: string;
   sort: "name" | "recent";
+  /** `ACTIVE` é o padrão da lista e não vai ao endereço. */
+  status: "ACTIVE" | "INACTIVE" | "ALL";
+  /** Id do consultor ("" = todos). */
+  consultant: string;
+  interest: "" | ClientInterest;
 };
 
 /**
@@ -42,6 +49,7 @@ export function ClientsBrowser({
   pageSize,
   perPageLabel,
   filters,
+  consultants,
   canCreate,
   t,
 }: {
@@ -52,6 +60,7 @@ export function ClientsBrowser({
   pageSize: number;
   perPageLabel: string;
   filters: ClientFilters;
+  consultants: Consultant[];
   canCreate: boolean;
   t: ClientsText;
 }) {
@@ -59,7 +68,9 @@ export function ClientsBrowser({
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [search, setSearch] = useState(filters.q);
-  const [filterOpen, setFilterOpen] = useState(() => !!(filters.type || filters.country));
+  const [filterOpen, setFilterOpen] = useState(
+    () => !!(filters.type || filters.country || filters.status !== "ACTIVE" || filters.consultant || filters.interest),
+  );
   const countries = useMemo(() => countryOptions(locale), [locale]);
   const l = t.list;
 
@@ -70,6 +81,9 @@ export function ClientsBrowser({
     if (next.q) params.set("q", next.q);
     if (next.type) params.set("type", next.type);
     if (next.country) params.set("country", next.country);
+    if (next.status !== "ACTIVE") params.set("status", next.status);
+    if (next.consultant) params.set("consultant", next.consultant);
+    if (next.interest) params.set("interest", next.interest);
     if (next.sort === "recent") params.set("sort", "recent");
     if (next.size !== DEFAULT_PAGE_SIZE) params.set("size", String(next.size));
     if (next.page > 1) params.set("page", String(next.page));
@@ -91,13 +105,19 @@ export function ClientsBrowser({
 
   const clear = () => {
     setSearch("");
-    navigate({ q: "", type: "", country: "" });
+    navigate({ q: "", type: "", country: "", status: "ACTIVE", consultant: "", interest: "" });
   };
 
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const from = total ? (page - 1) * pageSize + 1 : 0;
   const to = Math.min(page * pageSize, total);
-  const activeFilters = [filters.type, filters.country].filter(Boolean).length;
+  const activeFilters = [
+    filters.type,
+    filters.country,
+    filters.status !== "ACTIVE",
+    filters.consultant,
+    filters.interest,
+  ].filter(Boolean).length;
   const filtering = activeFilters > 0 || filters.q !== "";
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "short" });
 
@@ -120,6 +140,8 @@ export function ClientsBrowser({
     ) : (
       <span className="text-ink-faint">—</span>
     );
+  const consultant = (row: ClientListItem) =>
+    row.consultant ? (row.consultant.name ?? t.sheet.formerConsultant) : <span className="text-ink-faint">—</span>;
   const location = (row: ClientListItem) =>
     [row.city, row.country ? countryName(row.country, locale) : null].filter(Boolean).join(" · ") || "—";
 
@@ -184,6 +206,36 @@ export function ClientsBrowser({
 
       {filterOpen ? (
         <FilterPanel>
+          <FilterSelect
+            id="clients-status"
+            label={l.statusFilter}
+            value={filters.status}
+            onChange={(status) => navigate({ status: status as ClientFilters["status"] })}
+          >
+            <option value="ACTIVE">{l.statusOptions.ACTIVE}</option>
+            <option value="INACTIVE">{l.statusOptions.INACTIVE}</option>
+            <option value="ALL">{l.statusOptions.ALL}</option>
+          </FilterSelect>
+          <FilterSelect id="clients-consultant" label={l.consultantFilter} value={filters.consultant} onChange={(consultant) => navigate({ consultant })}>
+            <option value="">{l.allConsultants}</option>
+            {consultants.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+            {/* Consultor do endereço que não é mais elegível: mantém o filtro visível. */}
+            {filters.consultant && !consultants.some((item) => item.id === filters.consultant) ? (
+              <option value={filters.consultant}>{l.formerConsultant}</option>
+            ) : null}
+          </FilterSelect>
+          <FilterSelect id="clients-interest" label={l.interestFilter} value={filters.interest} onChange={(interest) => navigate({ interest: interest as ClientFilters["interest"] })}>
+            <option value="">{l.allInterests}</option>
+            {CLIENT_INTEREST_TYPES.map((interest) => (
+              <option key={interest} value={interest}>
+                {t.interests[interest]}
+              </option>
+            ))}
+          </FilterSelect>
           <FilterSelect id="clients-type" label={l.typeFilter} value={filters.type} onChange={(type) => navigate({ type: type as ClientFilters["type"] })}>
             <option value="">{l.allTypes}</option>
             <option value="NATURAL_PERSON">{t.personTypes.NATURAL_PERSON}</option>
@@ -208,7 +260,10 @@ export function ClientsBrowser({
           <table className={tableClass.table}>
             <thead className={tableClass.head}>
               <tr>
+                <th className={tableClass.th}>{l.columns.number}</th>
                 <th className={tableClass.th}>{l.columns.client}</th>
+                <th className={tableClass.th}>{l.columns.status}</th>
+                <th className={tableClass.th}>{l.columns.consultant}</th>
                 <th className={tableClass.th}>{l.columns.type}</th>
                 <th className={tableClass.th}>{l.columns.taxIdentifier}</th>
                 <th className={tableClass.th}>{l.columns.phone}</th>
@@ -219,7 +274,12 @@ export function ClientsBrowser({
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className={tableClass.row}>
+                  <td className={`${tableClass.td} font-mono text-[12px] whitespace-nowrap`}>{row.number}</td>
                   <td className={tableClass.td}>{identity(row)}</td>
+                  <td className={tableClass.td}>
+                    <StatusBadge status={row.status} t={t} />
+                  </td>
+                  <td className={tableClass.td}>{consultant(row)}</td>
                   <td className={tableClass.td}>
                     <TagBadge>{t.personTypesShort[row.type]}</TagBadge>
                   </td>
@@ -242,6 +302,17 @@ export function ClientsBrowser({
                 <TagBadge>{t.personTypesShort[row.type]}</TagBadge>
               </div>
               <dl className="mt-2.5 grid gap-2 border-t border-line-soft pt-2.5 text-xs text-ink-soft">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-ink-faint">{l.columns.number}</dt>
+                  <dd className="flex items-center gap-2">
+                    <span className="font-mono">{row.number}</span>
+                    <StatusBadge status={row.status} t={t} />
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-ink-faint">{l.columns.consultant}</dt>
+                  <dd className="text-right">{consultant(row)}</dd>
+                </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-faint">{l.columns.taxIdentifier}</dt>
                   <dd>{taxIdentifier(row)}</dd>

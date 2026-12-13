@@ -9,6 +9,7 @@ const CONSULTANT_MANAGE = "admin.access.consultant.manage";
 const ACCOUNTING_MANAGE = "admin.access.accounting.manage";
 const CLIENTS_VIEW = "admin.clients.view";
 const CLIENTS_EDIT = "admin.clients.edit";
+const CLIENTS_PORTFOLIO = "admin.clients.portfolio.manage";
 const CLIENTS_SENSITIVE = "admin.clients.sensitive.view";
 const CLIENTS_AUDIT = "admin.clients.audit.view";
 const DOCUMENTS_VIEW = "admin.documents.view";
@@ -34,6 +35,9 @@ export const canCreateUsers = (user: StaffUser) => can(user, USERS_MANAGE);
 
 /** Gravar no cadastro de clientes (a API exige ver + editar). */
 export const canEditClients = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, CLIENTS_EDIT);
+
+/** Inativar, reativar e trocar o consultor do cliente (a API exige ver + gerenciar a carteira). */
+export const canManagePortfolio = (user: StaffUser) => can(user, CLIENTS_VIEW) && can(user, CLIENTS_PORTFOLIO);
 
 /**
  * Ver sem máscara e alterar os dados sensíveis dos clientes (CPF, passaporte, estado civil,

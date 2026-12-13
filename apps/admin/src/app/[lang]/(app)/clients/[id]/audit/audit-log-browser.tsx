@@ -75,6 +75,7 @@ export function AuditLogBrowser({
   search: currentSearch,
   category,
   systemLabel,
+  consultantNames,
   t,
 }: {
   locale: string;
@@ -88,6 +89,8 @@ export function AuditLogBrowser({
   category: AuditCategory | "";
   /** Quem fez quando foi o próprio sistema (seed). */
   systemLabel: string;
+  /** Nomes dos consultores por id de usuário (os eventos de consultor só trazem ids). */
+  consultantNames: Record<string, string>;
   t: ClientsText;
 }) {
   const router = useRouter();
@@ -171,7 +174,7 @@ export function AuditLogBrowser({
           </div>
           <ol className={`divide-y divide-line-soft ${pending ? "opacity-60" : ""}`}>
             {entries.map((entry) => {
-              const event = describeEvent(entry, t, locale);
+              const event = describeEvent(entry, t, locale, consultantNames);
               const Icon = ICONS[event.kind];
               const actorKind: ActorKind = !entry.actor ? "system" : entry.actor.name ? "staff" : "removed";
               const actor = entry.actor ? (entry.actor.name ?? h.unknownActor) : systemLabel;

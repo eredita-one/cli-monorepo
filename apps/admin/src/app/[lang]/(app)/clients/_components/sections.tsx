@@ -1,10 +1,13 @@
 "use client";
 
+import { getCollectionProps } from "@conform-to/react";
 import { RestrictedValue } from "@repo/ui/form";
 import { buttonClass } from "@repo/ui/dashboard/styles";
 import {
   ADDRESS_TYPES,
   CITIZENSHIP_ACQUISITIONS,
+  CLIENT_INTEREST_TYPES,
+  CLIENT_ORIGINS,
   LOCALES,
   MARITAL_STATUSES,
   SEXES,
@@ -12,10 +15,12 @@ import {
 import type { TaxIdentifierType } from "@repo/validation/tax-identifiers";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import type { Consultant } from "@/lib/clients-api";
 import {
   CheckboxField,
   CountryField,
   DateField,
+  errorOf,
   OptionField,
   optionsOf,
   PhoneInputField,
@@ -186,6 +191,68 @@ export function ContactFields({ fields, t, locale }: WithLocale) {
         emptyLabel={t.values.notInformed}
       />
       <PhoneInputField field={fields.phone!} label={t.fields.phone} t={t} locale={locale} />
+    </div>
+  );
+}
+
+/**
+ * Dados comerciais: início, interesses (vários), origem e, só com a origem "Outra", o
+ * detalhe. Com `consultants`, também o consultor (cadastro novo; na ficha, a carteira tem
+ * o seu diálogo).
+ */
+export function CommercialFields({
+  fields,
+  t,
+  consultants,
+}: Props & { consultants?: Consultant[] }) {
+  const [origin, setOrigin] = useState(
+    typeof fields.origin!.initialValue === "string" ? fields.origin!.initialValue : "",
+  );
+  const interests = fields.interests!;
+  const boxes = getCollectionProps(interests as never, { type: "checkbox", options: [...CLIENT_INTEREST_TYPES] });
+  const interestsError = errorOf(interests, t);
+
+  return (
+    <div className={grid}>
+      {fields.consultantId && consultants ? (
+        <OptionField
+          field={fields.consultantId}
+          label={t.fields.consultant}
+          t={t}
+          options={consultants.map((item) => ({ value: item.id, label: item.name }))}
+          emptyLabel={t.portfolio.noConsultant}
+          hint={consultants.length === 0 ? t.portfolio.noConsultants : undefined}
+        />
+      ) : null}
+      <DateField field={fields.startDate!} label={t.fields.startDate} t={t} hint={t.hints.startDateDefault} />
+      <fieldset className="sm:col-span-2" aria-describedby={interestsError ? interests.errorId : undefined}>
+        <legend className="mb-1.5 text-[13px] font-medium text-ink-soft">{t.fields.interests}</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {boxes.map(({ key, ...props }) => (
+            <label key={key} className="flex items-center gap-2 text-[13px] text-ink-soft">
+              <input {...props} required={false} className="size-4 accent-brand-700" />
+              {t.interests[props.value as keyof ClientsText["interests"]]}
+            </label>
+          ))}
+        </div>
+        {interestsError ? (
+          <p id={interests.errorId} className="mt-1.5 text-xs text-red-700">
+            {interestsError}
+          </p>
+        ) : null}
+      </fieldset>
+      <OptionField
+        field={fields.origin!}
+        label={t.fields.origin}
+        t={t}
+        options={optionsOf(CLIENT_ORIGINS, t.origins)}
+        emptyLabel={t.values.notInformed}
+        onChange={(value) => setOrigin(value ?? "")}
+      />
+      {origin === "OTHER" ? (
+        <TextField field={fields.originDetail!} label={t.fields.originDetail} t={t} required maxLength={160} />
+      ) : null}
+      <TextAreaField field={fields.notes!} label={t.fields.notes} t={t} className="sm:col-span-2" />
     </div>
   );
 }

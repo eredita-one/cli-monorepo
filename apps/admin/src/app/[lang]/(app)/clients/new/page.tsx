@@ -6,7 +6,9 @@ import { Suspense } from "react";
 import { requireUser } from "@/auth";
 import { Notice, PageHeader } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
-import { canChangeSensitiveClientData, canEditClients } from "@/lib/access";
+import { canChangeSensitiveClientData, canEditClients, canManagePortfolio } from "@/lib/access";
+import { clientsApi } from "@/lib/clients-api";
+import { load } from "@/lib/server";
 import { NewClientForm } from "./new-client-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,12 +35,16 @@ export default async function NewClientPage() {
 async function NewClient({ locale }: { locale: Locale }) {
   const [user, dict] = await Promise.all([requireUser(), getDictionary()]);
   if (!canEditClients(user)) return <Notice>{dict.common.noPermission}</Notice>;
+  // Se a lista de consultores falhar, o cadastro segue sem o seletor preenchido.
+  const consultants = await load(() => clientsApi.consultants());
   return (
     <NewClientForm
       locale={locale}
       t={dict.clients}
       errors={dict.errors}
       canChangeSensitive={canChangeSensitiveClientData(user)}
+      consultants={"data" in consultants ? consultants.data : []}
+      canManagePortfolio={canManagePortfolio(user)}
     />
   );
 }

@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "@/auth";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
-import { canViewClientDocuments, canViewClientAudit } from "@/lib/access";
+import { canManagePortfolio, canViewClientAudit, canViewClientDocuments } from "@/lib/access";
+import { clientsApi } from "@/lib/clients-api";
+import { load } from "@/lib/server";
 import { loadClient } from "./client-data";
 import { ClientHeader } from "./client-header";
 import { ClientTabs, ClientTabsFallback } from "./client-tabs";
@@ -45,9 +47,13 @@ async function ClientFrame({ locale, params }: { locale: Locale; params: Promise
       ...(canViewClientAudit(user) ? [] : (["audit"] as const)),
     ],
   };
+  // Consultores elegíveis só para quem gerencia a carteira; se a lista falhar, o seletor vem vazio.
+  const portfolio = canManagePortfolio(user)
+    ? { consultants: await load(() => clientsApi.consultants()).then((list) => ("data" in list ? list.data : [])) }
+    : undefined;
   return (
     <div className="space-y-4">
-      <ClientHeader client={client} locale={locale} t={dict.clients} />
+      <ClientHeader client={client} locale={locale} t={dict.clients} errors={dict.errors} portfolio={portfolio} />
       {/* `usePathname` nas rotas com [id] precisa de <Suspense> (Cache Components). */}
       <Suspense fallback={<ClientTabsFallback {...tabs} />}>
         <ClientTabs {...tabs} />
