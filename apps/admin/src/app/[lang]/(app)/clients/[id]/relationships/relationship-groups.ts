@@ -3,7 +3,12 @@ import type { Relationship } from "@/lib/clients-api";
 /** Seções da aba, na ordem em que aparecem (o vínculo é visto do lado do cliente). */
 export const RELATIONSHIP_GROUPS = [
   "parents",
+  "grandparents",
+  "siblings",
+  "auncles",
   "children",
+  "grandchildren",
+  "niblings",
   "union",
   "previousUnions",
   "guardians",
@@ -17,8 +22,18 @@ function groupOf(item: Relationship): RelationshipGroup {
   switch (item.relation) {
     case "PARENT":
       return "parents";
+    case "GRANDPARENT":
+      return "grandparents";
+    case "SIBLING":
+      return "siblings";
+    case "AUNT_UNCLE":
+      return "auncles";
     case "CHILD":
       return "children";
+    case "GRANDCHILD":
+      return "grandchildren";
+    case "NIECE_NEPHEW":
+      return "niblings";
     case "SPOUSE":
       // União encerrada (com data de fim) vai para as anteriores.
       return item.current ? "union" : "previousUnions";

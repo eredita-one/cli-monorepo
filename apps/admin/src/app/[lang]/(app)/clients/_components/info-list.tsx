@@ -20,11 +20,12 @@ export function InfoList({
   restrictedLabel: string;
 }) {
   return (
-    <dl className="grid gap-x-5 gap-y-3.5 sm:grid-cols-2">
-      {items.map((item) => (
-        <div key={item.label} className={`min-w-0 ${item.wide ? "sm:col-span-2" : ""}`}>
-          <dt className="text-[11px] font-semibold tracking-[0.06em] text-ink-faint uppercase">{item.label}</dt>
-          <dd className="mt-1 text-sm break-words text-ink">
+    <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
+      {/* O rótulo pode se repetir (dois "Genitore"): a chave leva a posição. */}
+      {items.map((item, index) => (
+        <div key={`${index}-${item.label}`}className={`min-w-0 ${item.wide ? "sm:col-span-2" : ""}`}>
+          <dt className="text-[11px] font-medium tracking-[0.08em] text-ink-faint uppercase">{item.label}</dt>
+          <dd className="mt-1.5 text-[15px] break-words text-ink">
             {item.restricted ? (
               <RestrictedValue label={restrictedLabel} />
             ) : item.value === null || item.value === undefined || item.value === "" ? (
@@ -36,5 +37,23 @@ export function InfoList({
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Bloco do cartão de dados: título pequeno sob um divisor fino, com os campos embaixo. */
+export function ProfileSection({
+  title,
+  children,
+  className = "",
+}: {
+  title: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={`border-t border-line-soft pt-5 pb-7 ${className}`}>
+      <h3 className="mb-5 text-sm font-medium text-ink-soft">{title}</h3>
+      {children}
+    </section>
   );
 }

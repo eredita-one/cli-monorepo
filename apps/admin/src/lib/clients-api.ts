@@ -68,16 +68,12 @@ export type ClientProfile = {
   birthDate: string | null;
   birthCountry: string | null;
   birthCity: string | null;
-  deathDate: string | null;
-  deathCountry: string | null;
-  deathCity: string | null;
   occupation: string | null;
   /** Nulo sem a permissão de dados sensíveis (veja `sensitiveDataVisible`). */
   maritalStatus: MaritalStatus | null;
   email: string | null;
   phone: string | null;
   preferredLanguage: ClientLocale | null;
-  notes: string | null;
 };
 
 export type Client = ClientProfile & {
@@ -232,7 +228,14 @@ export type RelationshipDetails = {
 };
 
 /** A pessoa do outro lado da relação. */
-export type RelationshipParty = { id: string; type: PersonType; name: string; birthDate: string | null };
+export type RelationshipParty = {
+  id: string;
+  type: PersonType;
+  name: string;
+  birthDate: string | null;
+  /** Define a forma (masculina/feminina) do rótulo da relação. */
+  sex: Sex | null;
+};
 
 /** Relação do cliente (`GET /:id/relationships`); `relation` é o que a outra parte é para o cliente. */
 export type Relationship = {

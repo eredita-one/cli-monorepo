@@ -15,7 +15,7 @@ import {
 } from "@repo/validation/clients";
 import type { TaxIdentifierType } from "@repo/validation/tax-identifiers";
 import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Consultant } from "@/lib/clients-api";
 import {
   CheckboxField,
@@ -84,7 +84,7 @@ export function LegalIdentityFields({ fields, t }: Props) {
   );
 }
 
-/** Nascimento, óbito e cidadanias (a regra `beforeBirth` compara as duas datas). */
+/** Nascimento e cidadanias. */
 export function BirthFields({ fields, form, t, locale }: WithLocale & { form: ListIntents }) {
   const citizenships = fields.citizenships!;
   const items = citizenships.getFieldList();
@@ -94,12 +94,6 @@ export function BirthFields({ fields, form, t, locale }: WithLocale & { form: Li
         <DateField field={fields.birthDate!} label={t.fields.birthDate} t={t} />
         <CountryField field={fields.birthCountry!} label={t.fields.birthCountry} t={t} locale={locale} />
         <TextField field={fields.birthCity!} label={t.fields.birthCity} t={t} maxLength={120} />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <DateField field={fields.deathDate!} label={t.fields.deathDate} t={t} />
-        <CountryField field={fields.deathCountry!} label={t.fields.deathCountry} t={t} locale={locale} />
-        <TextField field={fields.deathCity!} label={t.fields.deathCity} t={t} maxLength={120} />
       </div>
 
       <fieldset className="space-y-2.5">
@@ -146,6 +140,60 @@ export function BirthFields({ fields, form, t, locale }: WithLocale & { form: Li
           {t.actions.addCitizenship}
         </button>
       </fieldset>
+    </div>
+  );
+}
+
+/** Título de um bloco dentro do formulário único dos dados pessoais. */
+function FormBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="space-y-3">
+      <legend className="mb-1 text-sm font-medium text-ink-soft">{title}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
+/**
+ * Formulário único do cartão "Dados pessoais" (pessoa física): identificação, nascimento,
+ * estado civil e contato. Sem `withCivil` (dado sensível), o estado civil fica de fora.
+ * As cidadanias são editadas à parte, pelas etiquetas do cartão.
+ */
+export function PersonalFields({ fields, t, locale, withCivil }: WithLocale & { withCivil: boolean }) {
+  return (
+    <div className="space-y-6">
+      <FormBlock title={t.sections.identity}>
+        <NaturalIdentityFields fields={fields} t={t} />
+      </FormBlock>
+      <FormBlock title={t.sections.birthShort}>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <DateField field={fields.birthDate!} label={t.fields.birthDate} t={t} />
+          <CountryField field={fields.birthCountry!} label={t.fields.birthCountry} t={t} locale={locale} />
+          <TextField field={fields.birthCity!} label={t.fields.birthCity} t={t} maxLength={120} />
+        </div>
+      </FormBlock>
+      {withCivil ? (
+        <FormBlock title={t.sections.civil}>
+          <CivilFields fields={fields} t={t} />
+        </FormBlock>
+      ) : null}
+      <FormBlock title={t.sections.contact}>
+        <ContactFields fields={fields} t={t} locale={locale} />
+      </FormBlock>
+    </div>
+  );
+}
+
+/** Formulário único do cartão da pessoa jurídica: dados da empresa e contato. */
+export function CompanyFields({ fields, t, locale }: WithLocale) {
+  return (
+    <div className="space-y-6">
+      <FormBlock title={t.sections.identity}>
+        <LegalIdentityFields fields={fields} t={t} />
+      </FormBlock>
+      <FormBlock title={t.sections.contact}>
+        <ContactFields fields={fields} t={t} locale={locale} />
+      </FormBlock>
     </div>
   );
 }
@@ -256,10 +304,6 @@ export function CommercialFields({
       <TextAreaField field={fields.notes!} label={t.fields.notes} t={t} className="sm:col-span-2" />
     </div>
   );
-}
-
-export function NotesFields({ fields, t }: Props) {
-  return <TextAreaField field={fields.notes!} label={t.fields.notes} t={t} />;
 }
 
 /**

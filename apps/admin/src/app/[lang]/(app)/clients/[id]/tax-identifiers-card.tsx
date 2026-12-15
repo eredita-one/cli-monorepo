@@ -7,6 +7,7 @@ import { buttonClass } from "@repo/ui/dashboard/styles";
 import { ModalDialog } from "@repo/ui/dialog";
 import { PendingButton } from "@repo/ui/form";
 import { taxIdentifierSchema } from "@repo/validation/clients";
+import { countryName } from "@repo/validation/countries";
 import {
   availableTaxIdentifierTypes,
   type PersonType,
@@ -19,7 +20,7 @@ import type { PartySubject, TaxIdentifier } from "@/lib/clients-api";
 import { removeTaxIdentifierAction, saveTaxIdentifierAction } from "../actions";
 import { FormErrorBanner, useActionFeedback } from "../_components/feedback";
 import { ConfirmForm } from "../_components/inline-actions";
-import { SheetCard, SubjectFields, subjectHidden } from "../_components/section-card";
+import { ProfileCard, SubjectFields, subjectHidden } from "../_components/section-card";
 import { TaxIdentifierFields } from "../_components/sections";
 import type { AnyFields, ClientsText, ErrorsText } from "../_components/types";
 
@@ -42,6 +43,7 @@ export function TaxIdentifiersCard({
   errors,
   canEdit,
   canChangeSensitive,
+  className,
 }: {
   /** De quem são os números: o cliente ou a pessoa vinculada. */
   subject: PartySubject;
@@ -52,6 +54,7 @@ export function TaxIdentifiersCard({
   errors: ErrorsText;
   canEdit: boolean;
   canChangeSensitive: boolean;
+  className?: string;
 }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = () => setDialog(null);
@@ -63,8 +66,9 @@ export function TaxIdentifiersCard({
   const hidden = subjectHidden(locale, subject);
 
   return (
-    <SheetCard
-      title={t.sections.taxIdentifiers}
+    <ProfileCard
+      title={t.sections.fiscal}
+      className={className}
       actions={
         canEdit && addable.length > 0 ? (
           <button type="button" onClick={() => setDialog({ kind: "add" })} className={buttonClass("ghost", "sm")}>
@@ -77,41 +81,41 @@ export function TaxIdentifiersCard({
       {taxIdentifiers.length === 0 ? (
         <p className="text-sm text-ink-faint">{t.hints.noTaxIdentifiers}</p>
       ) : (
-        <ul className="divide-y divide-line-soft">
+        <ul className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
           {taxIdentifiers.map((item) => {
             const rule = TAX_IDENTIFIER_CATALOG[item.type];
             const changeable = canEdit && !item.masked && (canChangeSensitive || !rule.sensitive);
             return (
-              <li key={item.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <div className="min-w-0 space-y-1">
-                  <span className="text-[11px] font-semibold tracking-[0.06em] text-ink-faint uppercase">
-                    {t.taxIdentifierTypes[item.type]}
-                  </span>
-                  <p className="flex items-center gap-1.5 font-mono text-[15px] text-ink">
+              <li key={item.id} className="min-w-0">
+                <span className="text-[11px] font-medium tracking-[0.08em] text-ink-faint uppercase">
+                  {t.taxIdentifierTypes[item.type]} · {countryName(rule.country, locale)}
+                </span>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <p className="flex min-w-0 items-center gap-1.5 text-[15px] break-all text-ink">
                     {item.value}
                     {item.masked ? <Lock aria-label={t.values.restricted} className="size-3.5 text-ink-faint" /> : null}
                   </p>
+                  {changeable ? (
+                    <div className="flex shrink-0 items-center">
+                      <button
+                        type="button"
+                        aria-label={`${t.actions.edit}: ${t.taxIdentifierTypes[item.type]}`}
+                        onClick={() => setDialog({ kind: "edit", item })}
+                        className={buttonClass("ghost", "icon")}
+                      >
+                        <Pencil aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${t.actions.remove}: ${t.taxIdentifierTypes[item.type]}`}
+                        onClick={() => setDialog({ kind: "remove", item })}
+                        className={buttonClass("ghost", "icon")}
+                      >
+                        <Trash2 aria-hidden />
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
-                {changeable ? (
-                  <div className="flex flex-wrap items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label={`${t.actions.edit}: ${t.taxIdentifierTypes[item.type]}`}
-                      onClick={() => setDialog({ kind: "edit", item })}
-                      className={buttonClass("ghost", "icon")}
-                    >
-                      <Pencil aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`${t.actions.remove}: ${t.taxIdentifierTypes[item.type]}`}
-                      onClick={() => setDialog({ kind: "remove", item })}
-                      className={buttonClass("ghost", "icon")}
-                    >
-                      <Trash2 aria-hidden />
-                    </button>
-                  </div>
-                ) : null}
               </li>
             );
           })}
@@ -161,7 +165,7 @@ export function TaxIdentifiersCard({
           />
         ) : null}
       </ModalDialog>
-    </SheetCard>
+    </ProfileCard>
   );
 }
 

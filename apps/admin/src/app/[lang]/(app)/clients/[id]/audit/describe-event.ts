@@ -104,7 +104,6 @@ function formatValue(field: string, value: unknown, context: Context, t: Clients
     case "type":
       return context === "address" ? lookup(t.addressTypes) : text;
     case "birthDate":
-    case "deathDate":
     case "incorporationDate":
     case "issueDate":
     case "expiryDate":
@@ -112,7 +111,6 @@ function formatValue(field: string, value: unknown, context: Context, t: Clients
     case "endDate":
       return formatCivilDate(locale, text) ?? text;
     case "birthCountry":
-    case "deathCountry":
     case "issuingCountry":
     case "country":
       return countryName(text, locale);

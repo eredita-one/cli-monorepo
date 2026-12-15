@@ -365,7 +365,8 @@
     "INTERNAL_ERROR": "Erro interno do serviço. Tente novamente em instantes.",
     "UNKNOWN": "Não foi possível concluir a operação.",
     "PARTY_RELATIONSHIP_LIMIT_parents": "Esta pessoa já tem dois genitores registrados.",
-    "PARTY_RELATIONSHIP_LIMIT_currentUnion": "Uma das duas pessoas já tem uma união em vigor: informe a data de fim da atual antes de registrar outra."
+    "PARTY_RELATIONSHIP_LIMIT_currentUnion": "Uma das duas pessoas já tem uma união em vigor: informe a data de fim da atual antes de registrar outra.",
+    "PARTY_RELATIONSHIP_LIMIT_grandparents": "Esta pessoa já tem quatro avós registrados."
   },
   "permissions": {
     "admin.clients.view": "Ver carteira e ficha dos clientes",
@@ -482,13 +483,16 @@
     "sections": {
       "identity": "Identificação",
       "company": "Dados da empresa",
-      "birth": "Nascimento, falecimento e cidadanias",
+      "birth": "Nascimento e cidadanias",
       "civil": "Estado civil",
       "contact": "Contato",
       "taxIdentifiers": "Números fiscais",
       "addresses": "Endereços",
-      "notes": "Observações",
-      "commercial": "Dados comerciais"
+      "commercial": "Dados comerciais",
+      "personal": "Dados pessoais",
+      "birthShort": "Nascimento",
+      "family": "Família e relacionamentos",
+      "fiscal": "Identificação fiscal"
     },
     "fields": {
       "givenNames": "Nome",
@@ -503,9 +507,6 @@
       "birthDate": "Data de nascimento",
       "birthCountry": "País de nascimento",
       "birthCity": "Cidade de nascimento",
-      "deathDate": "Data de falecimento",
-      "deathCountry": "País do falecimento",
-      "deathCity": "Cidade do falecimento",
       "citizenships": "Cidadanias",
       "citizenshipCountry": "País",
       "citizenshipAcquisition": "Como foi obtida",
@@ -528,7 +529,7 @@
       "complement": "Complemento",
       "district": "Bairro",
       "postalCodeBR": "CEP",
-      "postalCodeIT": "CAP",
+      "postalCodeIT": "CEP",
       "postalCode": "Código postal",
       "stateBR": "Estado (UF)",
       "stateIT": "Província",
@@ -539,7 +540,8 @@
       "origin": "Como chegou até nós",
       "originDetail": "Especifique",
       "consultant": "Consultor",
-      "clientNumber": "Número do cliente"
+      "clientNumber": "Número do cliente",
+      "fullName": "Nome completo"
     },
     "hints": {
       "socialName": "Como a pessoa prefere ser chamada.",
@@ -551,7 +553,8 @@
       "taxIdentifierTypeFixed": "O tipo não muda: para trocar, remova e cadastre outro.",
       "sensitiveTaxIdentifiers": "CPF e codice fiscale são dados sensíveis: cadastrá-los exige permissão.",
       "startDateDefault": "Se vazio, o relacionamento começa hoje.",
-      "noInterests": "Nenhum interesse informado."
+      "noInterests": "Nenhum interesse informado.",
+      "noFamily": "Nenhum pai, mãe ou parceiro registrado."
     },
     "sexes": {
       "FEMALE": "Feminino",
@@ -636,7 +639,12 @@
       "deactivate": "Inativar",
       "reactivate": "Reativar",
       "changeConsultant": "Trocar consultor",
-      "registerAsClient": "Cadastrar como cliente"
+      "registerAsClient": "Cadastrar como cliente",
+      "editPersonal": "Editar dados pessoais",
+      "editCompany": "Editar dados da empresa",
+      "add": "Adicionar",
+      "viewRelationships": "Ver relacionamentos",
+      "editCitizenship": "Editar cidadania: {item}"
     },
     "sheet": {
       "clientSince": "Cliente desde {date}",
@@ -660,7 +668,11 @@
       "editAddress": "Editar endereço",
       "removeAddress": "Remover endereço",
       "removeAddressBody": "Remover este endereço da ficha? Se for o principal, o mais antigo assume.",
-      "close": "Fechar"
+      "close": "Fechar",
+      "addCitizenship": "Adicionar cidadania",
+      "editCitizenship": "Editar cidadania",
+      "removeCitizenship": "Remover cidadania",
+      "removeCitizenshipBody": "Remover a cidadania {item} da ficha?"
     },
     "match": {
       "title": "Número fiscal já cadastrado",
@@ -726,7 +738,6 @@
       "taxIdentifierTakenBy": "Este número fiscal pertence a {name}.",
       "isCodiceFiscale": "Codice fiscale inválido (16 caracteres, com o caractere de controle).",
       "isPartitaIva": "Partita IVA inválida (11 dígitos).",
-      "beforeBirth": "A data é anterior ao nascimento.",
       "tooMany": "Itens demais.",
       "tooShort": "Texto curto demais.",
       "isLength": "Tamanho inválido.",
@@ -795,7 +806,12 @@
         "GUARDIAN": "Tutor(a)",
         "WARD": "Tutelado(a)",
         "REPRESENTATIVE": "Representante",
-        "REPRESENTED": "Representado(a)"
+        "REPRESENTED": "Representado(a)",
+        "GRANDPARENT": "Avô(ó)",
+        "GRANDCHILD": "Neto(a)",
+        "SIBLING": "Irmão(ã)",
+        "AUNT_UNCLE": "Tio(a)",
+        "NIECE_NEPHEW": "Sobrinho(a)"
       },
       "relationFields": {
         "startDate": "Início",
@@ -1046,17 +1062,75 @@
       "empty": "Nenhuma relação registrada.",
       "emptyHint": "Aqui aparecem os familiares, tutores e representantes ligados ao cliente.",
       "relations": {
-        "PARENT": "Genitor(a)",
-        "CHILD": "Filho(a)",
-        "SPOUSE": "Cônjuge / companheiro(a)",
-        "GUARDIAN": "Tutor(a)",
-        "WARD": "Tutelado(a)",
-        "REPRESENTATIVE": "Representante",
-        "REPRESENTED": "Representado(a)"
+        "PARENT": {
+          "MALE": "Pai",
+          "FEMALE": "Mãe",
+          "NEUTRAL": "Genitor(a)"
+        },
+        "GRANDPARENT": {
+          "MALE": "Avô",
+          "FEMALE": "Avó",
+          "NEUTRAL": "Avô(ó)"
+        },
+        "SIBLING": {
+          "MALE": "Irmão",
+          "FEMALE": "Irmã",
+          "NEUTRAL": "Irmão(ã)"
+        },
+        "AUNT_UNCLE": {
+          "MALE": "Tio",
+          "FEMALE": "Tia",
+          "NEUTRAL": "Tio(a)"
+        },
+        "CHILD": {
+          "MALE": "Filho",
+          "FEMALE": "Filha",
+          "NEUTRAL": "Filho(a)"
+        },
+        "GRANDCHILD": {
+          "MALE": "Neto",
+          "FEMALE": "Neta",
+          "NEUTRAL": "Neto(a)"
+        },
+        "NIECE_NEPHEW": {
+          "MALE": "Sobrinho",
+          "FEMALE": "Sobrinha",
+          "NEUTRAL": "Sobrinho(a)"
+        },
+        "SPOUSE": {
+          "MALE": "Cônjuge / companheiro(a)",
+          "FEMALE": "Cônjuge / companheiro(a)",
+          "NEUTRAL": "Cônjuge / companheiro(a)"
+        },
+        "GUARDIAN": {
+          "MALE": "Tutor(a)",
+          "FEMALE": "Tutor(a)",
+          "NEUTRAL": "Tutor(a)"
+        },
+        "WARD": {
+          "MALE": "Tutelado(a)",
+          "FEMALE": "Tutelado(a)",
+          "NEUTRAL": "Tutelado(a)"
+        },
+        "REPRESENTATIVE": {
+          "MALE": "Representante",
+          "FEMALE": "Representante",
+          "NEUTRAL": "Representante"
+        },
+        "REPRESENTED": {
+          "MALE": "Representado(a)",
+          "FEMALE": "Representado(a)",
+          "NEUTRAL": "Representado(a)"
+        }
       },
       "groups": {
         "parents": "Genitores",
+        "grandparents": "Avós",
+        "siblings": "Irmãos",
+        "auncles": "Tios",
         "children": "Filhos",
+        "grandchildren": "Netos",
+        "niblings": "Sobrinhos",
         "union": "União em vigor",
         "previousUnions": "Uniões anteriores",
         "guardians": "Tutores",
@@ -1140,6 +1214,10 @@
         "back": "Voltar às relações",
         "documents": "Documentos"
       }
+    },
+    "acquisitionsShort": {
+      "BIRTH": "Nascimento",
+      "NATURALIZATION": "Naturalização"
     }
   }
 }

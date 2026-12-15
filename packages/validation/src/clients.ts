@@ -72,7 +72,7 @@ const date = z
   .string()
   .regex(DAY, "invalidDate")
   .refine(isCalendarDate, "invalidDate");
-/** Data que não pode ser futura nem anterior a 1900 (nascimento, óbito, abertura). */
+/** Data que não pode ser futura nem anterior a 1900 (nascimento, abertura). */
 const pastDate = date
   .refine((value) => value <= latestToday(), "futureDate")
   .refine((value) => value >= OLDEST_DATE, "tooOld");
@@ -115,14 +115,16 @@ const citizenship = z.object({
   acquisition: enumOf(CITIZENSHIP_ACQUISITIONS),
 });
 
-/** Nascimento, óbito e cidadanias (só pessoa física). */
-const birth = {
+/** Nascimento (o cartão "Dados pessoais" edita as cidadanias à parte). */
+const birthDates = {
   birthDate: pastDate.optional(),
   birthCountry: country.optional(),
   birthCity: text(120),
-  deathDate: pastDate.optional(),
-  deathCountry: country.optional(),
-  deathCity: text(120),
+};
+
+/** Nascimento e cidadanias (só pessoa física). */
+const birth = {
+  ...birthDates,
   citizenships: z.array(citizenship).max(10, "arrayMaxSize").optional(),
 };
 
@@ -136,8 +138,6 @@ const contact = {
   phone: phone.optional(),
   preferredLanguage: enumOf(LOCALES).optional(),
 };
-
-const notes = { notes: text(2000) };
 
 /**
  * No Zod 4, a regra de um objeto não roda quando algum campo já falhou: a pessoa veria os
@@ -158,14 +158,8 @@ function identityRules(value: { socialName?: string; useSocialName?: boolean }, 
   }
 }
 
-/** Cidadanias sem país repetido; óbito não pode ser antes do nascimento. */
-function birthRules(
-  value: { birthDate?: string; deathDate?: string; citizenships?: { country: string }[] },
-  ctx: Context,
-) {
-  if (value.birthDate && value.deathDate && value.deathDate < value.birthDate) {
-    report(ctx, { path: ["deathDate"], message: "beforeBirth" });
-  }
+/** Cidadanias sem país repetido. */
+function birthRules(value: { birthDate?: string; citizenships?: { country: string }[] }, ctx: Context) {
   const seen = new Set<string>();
   value.citizenships?.forEach((item, index) => {
     if (seen.has(item.country)) {
@@ -317,7 +311,6 @@ const naturalPerson = z
     ...birth,
     ...civil,
     ...contact,
-    ...notes,
     ...lists,
     commercial: commercialInput.optional(),
   })
@@ -333,7 +326,6 @@ const legalEntity = z
     type: z.literal("LEGAL_ENTITY"),
     ...legalIdentity,
     ...contact,
-    ...notes,
     ...lists,
     commercial: commercialInput.optional(),
   })
@@ -361,7 +353,6 @@ const newNaturalParty = z
     ...birth,
     ...civil,
     ...contact,
-    ...notes,
     taxIdentifiers: lists.taxIdentifiers,
     confirmPossibleDuplicate: z.boolean().optional(),
   })
@@ -376,7 +367,6 @@ const newLegalParty = z
     type: z.literal("LEGAL_ENTITY"),
     ...legalIdentity,
     ...contact,
-    ...notes,
     taxIdentifiers: lists.taxIdentifiers,
     confirmPossibleDuplicate: z.boolean().optional(),
   })
@@ -394,8 +384,7 @@ export const schemaParts = { date, pastDate, country, text, enumOf, report, late
 
 /**
  * Cada cartão da ficha edita só a sua parte. As chaves são as seções; `fields` diz quais
- * campos o PATCH manda (campo vazio vai como `null`, que limpa). Nascimento e óbito ficam
- * na mesma seção porque `beforeBirth` compara as duas datas.
+ * campos o PATCH manda (campo vazio vai como `null`, que limpa). 
  */
 export const CLIENT_SECTIONS = {
   identityNatural: {
@@ -412,9 +401,6 @@ export const CLIENT_SECTIONS = {
       "birthDate",
       "birthCountry",
       "birthCity",
-      "deathDate",
-      "deathCountry",
-      "deathCity",
       "citizenships",
     ],
   },
@@ -422,13 +408,47 @@ export const CLIENT_SECTIONS = {
     schema: z.object(civil),
     fields: ["maritalStatus"],
   },
+  /**
+   * Cartão único "Dados pessoais" (pessoa física): identidade, nascimento, estado civil e
+   * contato num formulário só. As cidadanias têm a sua própria seção; o estado civil só vai
+   * quando o formulário o traz (dado sensível: a ação o tira da lista sem a permissão).
+   */
+  personal: {
+    schema: z
+      .object({ ...naturalIdentity, ...birthDates, ...civil, ...contact })
+      .superRefine((value, ctx) => {
+        identityRules(value, ctx);
+        birthRules(value, ctx);
+      }, ALWAYS),
+    fields: [
+      "givenNames",
+      "familyNames",
+      "socialName",
+      "useSocialName",
+      "sex",
+      "occupation",
+      "birthDate",
+      "birthCountry",
+      "birthCity",
+      "maritalStatus",
+      "email",
+      "phone",
+      "preferredLanguage",
+    ],
+  },
+  /** Cartão único da pessoa jurídica: dados da empresa e contato. */
+  company: {
+    schema: z.object({ ...legalIdentity, ...contact }),
+    fields: ["legalName", "tradeName", "incorporationDate", "email", "phone", "preferredLanguage"],
+  },
+  /** Lista completa de cidadanias (a API substitui a atual). */
+  citizenships: {
+    schema: z.object({ citizenships: birth.citizenships }).superRefine(birthRules, ALWAYS),
+    fields: ["citizenships"],
+  },
   contact: {
     schema: z.object(contact),
     fields: ["email", "phone", "preferredLanguage"],
-  },
-  notes: {
-    schema: z.object(notes),
-    fields: ["notes"],
   },
   /** Dados comerciais: gravados em `PATCH /:id/commercial`, não no PATCH da ficha. */
   commercial: {

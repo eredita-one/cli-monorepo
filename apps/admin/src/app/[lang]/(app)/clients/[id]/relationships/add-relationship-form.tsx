@@ -19,9 +19,10 @@ import Link from "next/link";
 import { type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
 import { addRelationshipAction } from "../../actions";
-import { errorOf, OptionField, optionsOf } from "../../_components/fields";
+import { errorOf, OptionField } from "../../_components/fields";
 import { FormErrorBanner, useActionFeedback } from "../../_components/feedback";
 import { formatCivilDate, richFormat } from "../../_components/format";
+import { relationLabel } from "../../_components/relation-label";
 import { PartyPicker, type PickedParty } from "../../_components/party-picker";
 import {
   BirthFields,
@@ -29,7 +30,6 @@ import {
   ContactFields,
   LegalIdentityFields,
   NaturalIdentityFields,
-  NotesFields,
   TaxIdentifierListFields,
 } from "../../_components/sections";
 import type { AnyField, AnyFields, ClientsText, ErrorsText, ListIntents } from "../../_components/types";
@@ -171,7 +171,8 @@ export function AddRelationshipForm({
     const rule = TAX_IDENTIFIER_CATALOG[taxType];
     return rule.partyType === personType && (canChangeSensitive || !rule.sensitive);
   });
-  const relationOptions = optionsOf(relationsFor(clientType), r.relations);
+  // A pessoa ainda não foi escolhida: as opções usam a forma neutra.
+  const relationOptions = relationsFor(clientType).map((value) => ({ value, label: relationLabel(t, value, null) }));
   const partyError = errorOf(f.partyId as AnyField, t);
 
   return (
@@ -261,9 +262,6 @@ export function AddRelationshipForm({
                   types={taxIdentifierTypes}
                   takenBy={state?.takenBy}
                 />
-              </Block>
-              <Block title={t.sections.notes}>
-                <NotesFields fields={party} t={t} />
               </Block>
             </div>
           )}

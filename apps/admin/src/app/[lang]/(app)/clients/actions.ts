@@ -294,8 +294,14 @@ export async function updateClientSectionAction(
   if (submission.status !== "success") return { result: submission.reply() };
 
   const value = submission.value as Record<string, unknown>;
+  // Estado civil é dado sensível: o formulário só o traz (`withCivil`) para quem pode editá-lo;
+  // sem isso, ele sai do PATCH (ausente não muda), em vez de ser limpo.
+  const sent: readonly string[] =
+    section === "personal" && text(formData, "withCivil") !== "1"
+      ? fields.filter((field) => field !== "maritalStatus")
+      : fields;
   const body = Object.fromEntries(
-    fields.map((field) => {
+    sent.map((field) => {
       const current = value[field];
       if (current !== undefined) return [field, current];
       if (field === "useSocialName") return [field, false];

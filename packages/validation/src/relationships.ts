@@ -8,7 +8,15 @@ import { newPartySchema, schemaParts } from "./clients";
  * API (`notApplicable`, `endBeforeStart`, `partyIdOrNewParty`...); a API continua decidindo.
  */
 
-export const PARTY_RELATIONSHIP_TYPES = ["PARENT", "SPOUSE", "LEGAL_GUARDIAN", "REPRESENTATIVE"] as const;
+export const PARTY_RELATIONSHIP_TYPES = [
+  "PARENT",
+  "GRANDPARENT",
+  "SIBLING",
+  "AUNT_UNCLE",
+  "SPOUSE",
+  "LEGAL_GUARDIAN",
+  "REPRESENTATIVE",
+] as const;
 export type PartyRelationshipType = (typeof PARTY_RELATIONSHIP_TYPES)[number];
 
 /** Só em relação `SPOUSE`. */
@@ -30,6 +38,11 @@ export type PropertyRegime = (typeof PROPERTY_REGIMES)[number];
 export const RELATIONS = [
   "PARENT",
   "CHILD",
+  "GRANDPARENT",
+  "GRANDCHILD",
+  "SIBLING",
+  "AUNT_UNCLE",
+  "NIECE_NEPHEW",
   "SPOUSE",
   "GUARDIAN",
   "WARD",
@@ -42,6 +55,11 @@ export type Relation = (typeof RELATIONS)[number];
 export const RELATION_TYPE: Record<Relation, PartyRelationshipType> = {
   PARENT: "PARENT",
   CHILD: "PARENT",
+  GRANDPARENT: "GRANDPARENT",
+  GRANDCHILD: "GRANDPARENT",
+  SIBLING: "SIBLING",
+  AUNT_UNCLE: "AUNT_UNCLE",
+  NIECE_NEPHEW: "AUNT_UNCLE",
   SPOUSE: "SPOUSE",
   GUARDIAN: "LEGAL_GUARDIAN",
   WARD: "LEGAL_GUARDIAN",
@@ -62,6 +80,9 @@ export type RelationshipDetailField = (typeof RELATIONSHIP_DETAIL_FIELDS)[number
 /** Quais dados cada tipo aceita (`APPLICABLE` da API); o resto responde `notApplicable`. */
 export const APPLICABLE_DETAIL_FIELDS: Record<PartyRelationshipType, readonly RelationshipDetailField[]> = {
   PARENT: [],
+  GRANDPARENT: [],
+  SIBLING: [],
+  AUNT_UNCLE: [],
   SPOUSE: ["startDate", "endDate", "unionType", "propertyRegime", "country"],
   LEGAL_GUARDIAN: ["startDate", "endDate"],
   REPRESENTATIVE: ["startDate", "endDate", "description"],

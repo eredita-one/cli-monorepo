@@ -16,6 +16,7 @@ import type { Relationship } from "@/lib/clients-api";
 import { updateRelationshipAction } from "../../actions";
 import { CountryField, DateField, OptionField, optionsOf, TextAreaField } from "../../_components/fields";
 import { FormErrorBanner, useActionFeedback } from "../../_components/feedback";
+import { relationLabel } from "../../_components/relation-label";
 import type { AnyFields, ClientsText, ErrorsText } from "../../_components/types";
 
 /**
@@ -124,7 +125,7 @@ export function EditRelationshipForm({
       <p className="text-sm text-ink-soft">
         <strong className="font-semibold text-ink">{relationship.party.name}</strong>
         {" · "}
-        {t.relationships.relations[relationship.relation]}
+        {relationLabel(t, relationship.relation, relationship.party.sex)}
       </p>
       <FormErrorBanner state={state} hasFieldErrors={Object.keys(form.allErrors).length > 0} t={t} errors={errors} />
       <RelationshipDetailsFields fields={fields as unknown as AnyFields} type={relationship.type} t={t} locale={locale} />

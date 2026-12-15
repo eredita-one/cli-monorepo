@@ -19,9 +19,6 @@ describe("criar cliente", () => {
       maritalStatus: "MARRIED",
       phone: "+5511912345678",
       birthDate: "1950-01-01",
-      deathDate: "2020-03-04",
-      deathCountry: "it",
-      deathCity: "Torino",
       citizenships: [{ country: "br", acquisition: "BIRTH" }],
       taxIdentifiers: [
         { type: "CPF", value: "529.982.247-25" },
@@ -63,22 +60,6 @@ describe("criar cliente", () => {
     });
   });
 
-  it("óbito: não antes do nascimento, não no futuro", () => {
-    expect(
-      errorsOf(
-        createClientSchema.safeParse({
-          type: "NATURAL_PERSON",
-          givenNames: "Ana",
-          birthDate: "1990-05-01",
-          deathDate: "1990-04-30",
-        }),
-      ),
-    ).toEqual({ deathDate: ["beforeBirth"] });
-    expect(
-      errorsOf(createClientSchema.safeParse({ type: "NATURAL_PERSON", givenNames: "Ana", deathDate: "2999-01-01" })),
-    ).toEqual({ deathDate: ["futureDate"] });
-  });
-
   it("pessoa jurídica: razão social obrigatória, CNPJ alfanumérico aceito, um só CNPJ", () => {
     expect(
       createClientSchema.safeParse({
@@ -112,10 +93,10 @@ describe("criar cliente", () => {
 
   it("campos removidos da ficha não existem mais no schema", () => {
     const shape = (createClientSchema.options[0] as { shape: Record<string, unknown> }).shape;
-    for (const field of ["fatherName", "motherName", "propertyRegime", "marriageCountry", "mobilePhone", "nationalities", "documents"]) {
+    for (const field of ["fatherName", "motherName", "propertyRegime", "marriageCountry", "mobilePhone", "nationalities", "documents", "deathDate", "deathCountry", "deathCity", "notes"]) {
       expect(shape).not.toHaveProperty(field);
     }
-    for (const field of ["citizenships", "taxIdentifiers", "deathDate", "deathCountry", "deathCity"]) {
+    for (const field of ["citizenships", "taxIdentifiers"]) {
       expect(shape).toHaveProperty(field);
     }
   });
@@ -150,11 +131,26 @@ describe("seções da ficha", () => {
     ).toEqual({ "citizenships.1.country": ["duplicate"] });
   });
 
-  it("nascimento e óbito na mesma seção", () => {
-    expect(CLIENT_SECTIONS.birth.fields).toContain("deathDate");
+  it("dados pessoais reúnem as regras de identidade e de nascimento, sem as cidadanias", () => {
+    expect(CLIENT_SECTIONS.personal.fields).not.toContain("citizenships");
     expect(
-      errorsOf(CLIENT_SECTIONS.birth.schema.safeParse({ birthDate: "2000-01-01", deathDate: "1999-01-01" })),
-    ).toEqual({ deathDate: ["beforeBirth"] });
+      errorsOf(
+        CLIENT_SECTIONS.personal.schema.safeParse({
+          givenNames: "Ana",
+          useSocialName: true,
+        }),
+      ),
+    ).toEqual({ socialName: ["required"] });
+    expect(
+      errorsOf(
+        CLIENT_SECTIONS.citizenships.schema.safeParse({
+          citizenships: [
+            { country: "BR", acquisition: "BIRTH" },
+            { country: "BR", acquisition: "BIRTH" },
+          ],
+        }),
+      ),
+    ).toEqual({ "citizenships.1.country": ["duplicate"] });
   });
 
   it("não há mais seção de pais nem regime de bens", () => {

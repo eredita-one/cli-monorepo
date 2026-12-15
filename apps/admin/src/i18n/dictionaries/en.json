@@ -365,7 +365,8 @@
     "INTERNAL_ERROR": "Internal service error. Try again shortly.",
     "UNKNOWN": "The operation couldn't be completed.",
     "PARTY_RELATIONSHIP_LIMIT_parents": "This person already has two parents on record.",
-    "PARTY_RELATIONSHIP_LIMIT_currentUnion": "One of the two people already has a current union: set an end date on the current one before adding another."
+    "PARTY_RELATIONSHIP_LIMIT_currentUnion": "One of the two people already has a current union: set an end date on the current one before adding another.",
+    "PARTY_RELATIONSHIP_LIMIT_grandparents": "This person already has four grandparents on record."
   },
   "permissions": {
     "admin.clients.view": "View client portfolio and records",
@@ -482,13 +483,16 @@
     "sections": {
       "identity": "Identification",
       "company": "Company details",
-      "birth": "Birth, death and citizenships",
+      "birth": "Birth and citizenships",
       "civil": "Marital status",
       "contact": "Contact",
       "taxIdentifiers": "Tax numbers",
       "addresses": "Addresses",
-      "notes": "Notes",
-      "commercial": "Commercial data"
+      "commercial": "Commercial data",
+      "personal": "Personal data",
+      "birthShort": "Birth",
+      "family": "Family and relationships",
+      "fiscal": "Tax identification"
     },
     "fields": {
       "givenNames": "First name",
@@ -503,9 +507,6 @@
       "birthDate": "Date of birth",
       "birthCountry": "Country of birth",
       "birthCity": "City of birth",
-      "deathDate": "Date of death",
-      "deathCountry": "Country of death",
-      "deathCity": "City of death",
       "citizenships": "Citizenships",
       "citizenshipCountry": "Country",
       "citizenshipAcquisition": "How it was acquired",
@@ -539,7 +540,8 @@
       "origin": "How they found us",
       "originDetail": "Specify",
       "consultant": "Consultant",
-      "clientNumber": "Client number"
+      "clientNumber": "Client number",
+      "fullName": "Full name"
     },
     "hints": {
       "socialName": "How the person prefers to be called.",
@@ -551,7 +553,8 @@
       "taxIdentifierTypeFixed": "The type does not change: to change it, remove it and add another one.",
       "sensitiveTaxIdentifiers": "CPF and codice fiscale are sensitive data: adding them requires permission.",
       "startDateDefault": "If empty, the relationship starts today.",
-      "noInterests": "No interests listed."
+      "noInterests": "No interests listed.",
+      "noFamily": "No parents or partner recorded."
     },
     "sexes": {
       "FEMALE": "Female",
@@ -636,7 +639,12 @@
       "deactivate": "Deactivate",
       "reactivate": "Reactivate",
       "changeConsultant": "Change consultant",
-      "registerAsClient": "Register as client"
+      "registerAsClient": "Register as client",
+      "editPersonal": "Edit personal data",
+      "editCompany": "Edit company data",
+      "add": "Add",
+      "viewRelationships": "View relationships",
+      "editCitizenship": "Edit citizenship: {item}"
     },
     "sheet": {
       "clientSince": "Client since {date}",
@@ -660,7 +668,11 @@
       "editAddress": "Edit address",
       "removeAddress": "Remove address",
       "removeAddressBody": "Remove this address from the client sheet? If it is the primary one, the oldest one takes its place.",
-      "close": "Close"
+      "close": "Close",
+      "addCitizenship": "Add citizenship",
+      "editCitizenship": "Edit citizenship",
+      "removeCitizenship": "Remove citizenship",
+      "removeCitizenshipBody": "Remove the {item} citizenship from the record?"
     },
     "match": {
       "title": "Tax number already registered",
@@ -726,7 +738,6 @@
       "taxIdentifierTakenBy": "This tax number belongs to {name}.",
       "isCodiceFiscale": "Invalid codice fiscale (16 characters, including the check character).",
       "isPartitaIva": "Invalid partita IVA (11 digits).",
-      "beforeBirth": "The date is before the date of birth.",
       "tooMany": "Too many items.",
       "tooShort": "Text too short.",
       "isLength": "Invalid length.",
@@ -795,7 +806,12 @@
         "GUARDIAN": "Guardian",
         "WARD": "Ward",
         "REPRESENTATIVE": "Representative",
-        "REPRESENTED": "Represented party"
+        "REPRESENTED": "Represented party",
+        "GRANDPARENT": "Grandparent",
+        "GRANDCHILD": "Grandchild",
+        "SIBLING": "Sibling",
+        "AUNT_UNCLE": "Uncle/aunt",
+        "NIECE_NEPHEW": "Nephew/niece"
       },
       "relationFields": {
         "startDate": "Start",
@@ -1046,17 +1062,75 @@
       "empty": "No relationships recorded.",
       "emptyHint": "Family members, guardians and representatives linked to the client appear here.",
       "relations": {
-        "PARENT": "Parent",
-        "CHILD": "Child",
-        "SPOUSE": "Spouse / partner",
-        "GUARDIAN": "Legal guardian",
-        "WARD": "Ward",
-        "REPRESENTATIVE": "Representative",
-        "REPRESENTED": "Represented person"
+        "PARENT": {
+          "MALE": "Father",
+          "FEMALE": "Mother",
+          "NEUTRAL": "Parent"
+        },
+        "GRANDPARENT": {
+          "MALE": "Grandfather",
+          "FEMALE": "Grandmother",
+          "NEUTRAL": "Grandparent"
+        },
+        "SIBLING": {
+          "MALE": "Brother",
+          "FEMALE": "Sister",
+          "NEUTRAL": "Sibling"
+        },
+        "AUNT_UNCLE": {
+          "MALE": "Uncle",
+          "FEMALE": "Aunt",
+          "NEUTRAL": "Uncle/aunt"
+        },
+        "CHILD": {
+          "MALE": "Son",
+          "FEMALE": "Daughter",
+          "NEUTRAL": "Child"
+        },
+        "GRANDCHILD": {
+          "MALE": "Grandson",
+          "FEMALE": "Granddaughter",
+          "NEUTRAL": "Grandchild"
+        },
+        "NIECE_NEPHEW": {
+          "MALE": "Nephew",
+          "FEMALE": "Niece",
+          "NEUTRAL": "Nephew/niece"
+        },
+        "SPOUSE": {
+          "MALE": "Spouse / partner",
+          "FEMALE": "Spouse / partner",
+          "NEUTRAL": "Spouse / partner"
+        },
+        "GUARDIAN": {
+          "MALE": "Legal guardian",
+          "FEMALE": "Legal guardian",
+          "NEUTRAL": "Legal guardian"
+        },
+        "WARD": {
+          "MALE": "Ward",
+          "FEMALE": "Ward",
+          "NEUTRAL": "Ward"
+        },
+        "REPRESENTATIVE": {
+          "MALE": "Representative",
+          "FEMALE": "Representative",
+          "NEUTRAL": "Representative"
+        },
+        "REPRESENTED": {
+          "MALE": "Represented person",
+          "FEMALE": "Represented person",
+          "NEUTRAL": "Represented person"
+        }
       },
       "groups": {
         "parents": "Parents",
+        "grandparents": "Grandparents",
+        "siblings": "Siblings",
+        "auncles": "Uncles and aunts",
         "children": "Children",
+        "grandchildren": "Grandchildren",
+        "niblings": "Nieces and nephews",
         "union": "Current union",
         "previousUnions": "Previous unions",
         "guardians": "Legal guardians",
@@ -1140,6 +1214,10 @@
         "back": "Back to relationships",
         "documents": "Documents"
       }
+    },
+    "acquisitionsShort": {
+      "BIRTH": "Birth",
+      "NATURALIZATION": "Naturalization"
     }
   }
 }

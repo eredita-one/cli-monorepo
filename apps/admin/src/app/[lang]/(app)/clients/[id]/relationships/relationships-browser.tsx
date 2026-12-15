@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui";
 import type { Relationship } from "@/lib/clients-api";
 import { removeRelationshipAction } from "../../actions";
 import { formatCivilDate } from "../../_components/format";
+import { relationLabel } from "../../_components/relation-label";
 import { ConfirmForm } from "../../_components/inline-actions";
 import { SheetCard } from "../../_components/section-card";
 import { StatusBadge } from "../../_components/status-badge";
@@ -140,7 +141,7 @@ export function RelationshipsBrowser({
           <ConfirmForm
             action={removeRelationshipAction}
             hidden={{ lang: locale, clientId, relationshipId: current.id }}
-            body={format(r.dialogs.removeBody, { name: current.party.name, relation: r.relations[current.relation] })}
+            body={format(r.dialogs.removeBody, { name: current.party.name, relation: relationLabel(t, current.relation, current.party.sex) })}
             confirmLabel={t.actions.remove}
             pendingLabel={t.actions.removing}
             cancelLabel={t.actions.cancel}
@@ -209,7 +210,7 @@ function RelationshipRow({
             >
               {party.name}
             </Link>
-            <Badge tone="brand">{r.relations[item.relation]}</Badge>
+            <Badge tone="brand">{relationLabel(t, item.relation, item.party.sex)}</Badge>
             {item.current ? null : <Badge>{r.values.ended}</Badge>}
           </p>
           {born ? <p className="text-xs text-ink-muted">{format(r.values.born, { date: born })}</p> : null}

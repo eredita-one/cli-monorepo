@@ -16,7 +16,7 @@ import { removeAddressAction, saveAddressAction, setPrimaryAddressAction } from 
 import { FormErrorBanner, useActionFeedback } from "../_components/feedback";
 import { ConfirmForm, InlineActionButton } from "../_components/inline-actions";
 import { AddressFields } from "../_components/sections";
-import { SheetCard, SubjectFields, subjectHidden } from "../_components/section-card";
+import { ProfileCard, SubjectFields, subjectHidden } from "../_components/section-card";
 import type { AnyFields, ClientsText, ErrorsText } from "../_components/types";
 
 type Dialog =
@@ -59,7 +59,7 @@ export function AddressesCard({
   const hidden = subjectHidden(locale, subject);
 
   return (
-    <SheetCard
+    <ProfileCard
       title={t.sections.addresses}
       actions={
         canEdit ? (
@@ -71,26 +71,23 @@ export function AddressesCard({
       }
     >
       {addresses.length === 0 ? (
-        <p className="text-sm text-ink-faint">{t.hints.noAddresses}</p>
+        <p className="border-t border-line-soft pt-5 text-sm text-ink-faint">{t.hints.noAddresses}</p>
       ) : (
-        <ul className="divide-y divide-line-soft">
+        <ul className="divide-y divide-line-soft border-t border-line-soft">
           {addresses.map((address) => (
-            <li key={address.id} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-              <div className="flex min-w-0 gap-2.5">
+            <li key={address.id} className="flex flex-wrap items-start justify-between gap-3 py-5 last:pb-0">
+              <div className="flex min-w-0 gap-3">
                 <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-faint" />
-                <div className="min-w-0 space-y-1">
+                <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] font-semibold tracking-[0.06em] text-ink-faint uppercase">
+                    <span className="text-[11px] font-medium tracking-[0.08em] text-ink-faint uppercase">
                       {t.addressTypes[address.type]}
                     </span>
                     {address.isPrimary ? (
-                      <Badge tone="brand">
-                        <Star aria-hidden className="mr-1 size-3 fill-current" />
-                        {t.values.primary}
-                      </Badge>
+                      <Badge tone="brand">{t.values.primary}</Badge>
                     ) : null}
                   </div>
-                  <address className="text-sm leading-relaxed text-ink not-italic">
+                  <address className="text-[15px] leading-relaxed text-ink not-italic">
                     {addressLines(address, locale).map((line) => (
                       <span key={line} className="block">
                         {line}
@@ -177,7 +174,7 @@ export function AddressesCard({
           />
         ) : null}
       </ModalDialog>
-    </SheetCard>
+    </ProfileCard>
   );
 }
 

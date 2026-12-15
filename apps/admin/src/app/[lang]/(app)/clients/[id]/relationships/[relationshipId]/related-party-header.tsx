@@ -6,6 +6,7 @@ import { ArrowLeft, Lock, Mail, Phone, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui";
 import type { RelatedParty } from "@/lib/clients-api";
+import { relationLabel } from "../../../_components/relation-label";
 import { StatusBadge } from "../../../_components/status-badge";
 import type { ClientsText } from "../../../_components/types";
 
@@ -50,7 +51,7 @@ export function RelatedPartyHeader({
           </h2>
           {support ? <p className="text-sm text-ink-muted">{support}</p> : null}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-[13px] text-ink-soft">
-            <Badge tone="brand">{r.relations[relationship.relation]}</Badge>
+            <Badge tone="brand">{relationLabel(t, relationship.relation, party.sex)}</Badge>
             <span className="text-ink-muted">{t.personTypes[party.type]}</span>
             {relationship.client ? (
               <>

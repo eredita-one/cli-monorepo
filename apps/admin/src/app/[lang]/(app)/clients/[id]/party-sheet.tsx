@@ -4,21 +4,15 @@ import { format } from "@repo/i18n/format";
 import { countryName } from "@repo/validation/countries";
 import { formatPhone } from "@repo/validation/phones";
 import { Badge } from "@/components/ui";
-import type { Client, ClientCommercial, PartySubject } from "@/lib/clients-api";
+import type { Client, ClientCommercial, PartySubject, Relationship } from "@/lib/clients-api";
 import { formatCivilDate, formatDateTime } from "../_components/format";
-import { InfoList } from "../_components/info-list";
+import { type InfoItem, InfoList, ProfileSection } from "../_components/info-list";
 import { EditableCard } from "../_components/section-card";
-import {
-  BirthFields,
-  CivilFields,
-  CommercialFields,
-  ContactFields,
-  LegalIdentityFields,
-  NaturalIdentityFields,
-  NotesFields,
-} from "../_components/sections";
+import { CommercialFields, CompanyFields, PersonalFields } from "../_components/sections";
 import type { ClientsText, ErrorsText } from "../_components/types";
 import { AddressesCard } from "./addresses-card";
+import { CitizenshipsRow } from "./citizenships-row";
+import { FamilyCard } from "./family-card";
 import { TaxIdentifiersCard } from "./tax-identifiers-card";
 
 /** Os dados que a ficha mostra: os do cliente e os da pessoa vinculada têm o mesmo formato (esta, sem os dados do cliente). */
@@ -30,6 +24,11 @@ type Props = {
   party: PartyProfileData;
   /** Dados comerciais: só o cliente os tem (sem eles, o cartão não aparece). */
   commercial?: ClientCommercial;
+  /**
+   * Relações do cliente: só a aba "Dados" do cliente as passa (e só com a permissão de ver
+   * relações). Alimentam o cartão de família e o regime de bens; sem elas, nenhum dos dois aparece.
+   */
+  relationships?: Relationship[];
   locale: string;
   t: ClientsText;
   errors: ErrorsText;
@@ -41,197 +40,196 @@ type Props = {
 const v = (value: string | null) => value ?? undefined;
 
 /**
- * Cartões por seção da ficha, cada um com o seu "Editar", inclusive os números fiscais (CPF,
- * CNPJ, codice fiscale, partita IVA) e os endereços. Serve à aba "Dados" do cliente e à página
- * da pessoa vinculada (`subject.relationshipId`; sem os dados comerciais). O cabeçalho fica
- * fora daqui. Os dados sensíveis sem permissão aparecem como "Restrito".
+ * Ficha da aba "Dados" do cliente e da página da pessoa vinculada (`subject.relationshipId`;
+ * sem os dados comerciais nem o cartão de família). Um cartão grande de dados pessoais (ou da
+ * empresa), com um único "Editar" e as cidadanias em etiquetas; abaixo, família e números
+ * fiscais lado a lado, endereços, dados comerciais e observações. O cabeçalho fica fora daqui.
+ * Os dados sensíveis sem permissão aparecem como "Restrito".
  */
 export function PartySheet(props: Props) {
-  const { subject, party: client, commercial, locale, t, errors, canEdit, canChangeSensitive } = props;
+  const { subject, party: client, commercial, relationships, locale, t, errors, canEdit, canChangeSensitive } = props;
   const natural = client.type === "NATURAL_PERSON";
   const restricted = !client.sensitiveDataVisible;
   const empty = t.values.empty;
   const card = { subject, locale, t, errors, canEdit };
   const country = (code: string | null) => (code ? countryName(code, locale) : null);
   const date = (value: string | null) => formatCivilDate(locale, value);
+  // O estado civil só se edita com a permissão e vendo o dado; o regime de bens vem da união em curso.
+  const withCivil = canChangeSensitive && !restricted;
+  const union = relationships?.find((item) => item.relation === "SPOUSE" && item.current);
+  const showFamily = natural && !!relationships && !subject.relationshipId;
+  const list = { emptyLabel: empty, restrictedLabel: t.values.restricted };
+
+  const contactItems: InfoItem[] = [
+    {
+      label: t.fields.email,
+      value: client.email ? (
+        <a href={`mailto:${client.email}`} className="text-brand-700 hover:underline">
+          {client.email}
+        </a>
+      ) : null,
+    },
+    {
+      label: t.fields.phone,
+      value: client.phone ? (
+        <a href={`tel:${client.phone}`} className="text-brand-700 hover:underline">
+          {formatPhone(client.phone)}
+        </a>
+      ) : null,
+    },
+    {
+      label: t.fields.preferredLanguage,
+      value: client.preferredLanguage ? t.languages[client.preferredLanguage] : null,
+    },
+  ];
+
+  const personal = natural ? (
+    <EditableCard
+      {...card}
+      section="personal"
+      title={t.sections.personal}
+      editLabel={t.actions.editPersonal}
+      modal
+      extraHidden={withCivil ? { withCivil: "1" } : undefined}
+      defaultValue={{
+        givenNames: v(client.givenNames),
+        familyNames: v(client.familyNames),
+        socialName: v(client.socialName),
+        useSocialName: client.useSocialName ? "on" : undefined,
+        sex: v(client.sex),
+        occupation: v(client.occupation),
+        birthDate: v(client.birthDate),
+        birthCountry: v(client.birthCountry),
+        birthCity: v(client.birthCity),
+        maritalStatus: v(client.maritalStatus),
+        email: v(client.email),
+        phone: v(client.phone),
+        preferredLanguage: v(client.preferredLanguage),
+      }}
+      view={
+        <div>
+          <div className="grid gap-x-14 lg:grid-cols-2">
+            <ProfileSection title={t.sections.identity}>
+              <InfoList
+                {...list}
+                items={[
+                  {
+                    label: t.fields.fullName,
+                    // Quando marcado, o nome social é o nome de exibição (o título da ficha).
+                    value: [client.givenNames, client.familyNames].filter(Boolean).join(" "),
+                  },
+                  { label: t.fields.socialName, value: client.socialName },
+                  { label: t.fields.sex, value: client.sex ? t.sexes[client.sex] : null },
+                  { label: t.fields.occupation, value: client.occupation },
+                ]}
+              />
+            </ProfileSection>
+            <ProfileSection title={t.sections.birthShort}>
+              <InfoList
+                {...list}
+                items={[
+                  { label: t.fields.birthDate, value: date(client.birthDate) },
+                  { label: t.fields.birthCountry, value: country(client.birthCountry) },
+                  { label: t.fields.birthCity, value: client.birthCity },
+                ]}
+              />
+            </ProfileSection>
+            <ProfileSection title={t.sections.civil}>
+              <InfoList
+                {...list}
+                items={[
+                  {
+                    label: t.fields.maritalStatus,
+                    value: client.maritalStatus ? t.maritalStatuses[client.maritalStatus] : null,
+                    restricted,
+                  },
+                  // Regime de bens: da união em curso; sem permissão para ver as relações (ou restrito), não aparece.
+                  ...(relationships && !restricted
+                    ? [
+                        {
+                          label: t.relationships.fields.propertyRegime,
+                          value: union?.details.propertyRegime ? t.propertyRegimes[union.details.propertyRegime] : null,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </ProfileSection>
+            <ProfileSection title={t.sections.contact}>
+              <InfoList {...list} items={contactItems} />
+            </ProfileSection>
+          </div>
+          <div className="border-t border-line-soft pt-5">
+            <CitizenshipsRow
+              subject={subject}
+              citizenships={client.citizenships}
+              locale={locale}
+              t={t}
+              errors={errors}
+              canEdit={canEdit}
+            />
+          </div>
+        </div>
+      }
+      renderFields={(fields) => <PersonalFields fields={fields} t={t} locale={locale} withCivil={withCivil} />}
+    />
+  ) : (
+    <EditableCard
+      {...card}
+      section="company"
+      title={t.sections.company}
+      editLabel={t.actions.editCompany}
+      modal
+      defaultValue={{
+        legalName: v(client.legalName),
+        tradeName: v(client.tradeName),
+        incorporationDate: v(client.incorporationDate),
+        email: v(client.email),
+        phone: v(client.phone),
+        preferredLanguage: v(client.preferredLanguage),
+      }}
+      view={
+        <div className="grid gap-x-14 lg:grid-cols-2">
+          <ProfileSection title={t.sections.identity}>
+            <InfoList
+              {...list}
+              items={[
+                { label: t.fields.legalName, value: client.legalName },
+                { label: t.fields.tradeName, value: client.tradeName },
+                { label: t.fields.incorporationDate, value: date(client.incorporationDate) },
+              ]}
+            />
+          </ProfileSection>
+          <ProfileSection title={t.sections.contact}>
+            <InfoList {...list} items={contactItems} />
+          </ProfileSection>
+        </div>
+      }
+      renderFields={(fields) => <CompanyFields fields={fields} t={t} locale={locale} />}
+    />
+  );
 
   return (
     <div className="space-y-5">
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {natural ? (
-          <>
-            <EditableCard
-              {...card}
-              section="identityNatural"
-              title={t.sections.identity}
-              defaultValue={{
-                givenNames: v(client.givenNames),
-                familyNames: v(client.familyNames),
-                socialName: v(client.socialName),
-                useSocialName: client.useSocialName ? "on" : undefined,
-                sex: v(client.sex),
-                occupation: v(client.occupation),
-              }}
-              view={
-                <InfoList
-                  emptyLabel={empty}
-                  restrictedLabel={t.values.restricted}
-                  items={[
-                    { label: t.fields.givenNames, value: client.givenNames },
-                    { label: t.fields.familyNames, value: client.familyNames },
-                    // Quando marcado, o nome social é o nome de exibição (o título da ficha).
-                    { label: t.fields.socialName, value: client.socialName },
-                    { label: t.fields.sex, value: client.sex ? t.sexes[client.sex] : null },
-                    { label: t.fields.occupation, value: client.occupation, wide: true },
-                  ]}
-                />
-              }
-              renderFields={(fields) => <NaturalIdentityFields fields={fields} t={t} />}
-            />
-            <EditableCard
-              {...card}
-              section="birth"
-              title={t.sections.birth}
-              defaultValue={{
-                birthDate: v(client.birthDate),
-                birthCountry: v(client.birthCountry),
-                birthCity: v(client.birthCity),
-                deathDate: v(client.deathDate),
-                deathCountry: v(client.deathCountry),
-                deathCity: v(client.deathCity),
-                citizenships: client.citizenships,
-              }}
-              view={
-                <InfoList
-                  emptyLabel={empty}
-                  restrictedLabel={t.values.restricted}
-                  items={[
-                    { label: t.fields.birthDate, value: date(client.birthDate) },
-                    { label: t.fields.birthCountry, value: country(client.birthCountry) },
-                    { label: t.fields.birthCity, value: client.birthCity },
-                    { label: t.fields.deathDate, value: date(client.deathDate) },
-                    { label: t.fields.deathCountry, value: country(client.deathCountry) },
-                    { label: t.fields.deathCity, value: client.deathCity },
-                    {
-                      label: t.fields.citizenships,
-                      wide: true,
-                      value:
-                        client.citizenships.length > 0 ? (
-                          <ul className="flex flex-wrap gap-1.5">
-                            {client.citizenships.map((item) => (
-                              <li key={item.country}>
-                                <Badge>
-                                  {countryName(item.country, locale)} · {t.acquisitions[item.acquisition]}
-                                </Badge>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null,
-                    },
-                  ]}
-                />
-              }
-              renderFields={(fields, form) => <BirthFields fields={fields} form={form} t={t} locale={locale} />}
-            />
-            <EditableCard
-              {...card}
-              // Dado sensível: só edita quem pode vê-lo.
-              canEdit={canEdit && canChangeSensitive && !restricted}
-              section="civil"
-              title={t.sections.civil}
-              defaultValue={{ maritalStatus: v(client.maritalStatus) }}
-              view={
-                <InfoList
-                  emptyLabel={empty}
-                  restrictedLabel={t.values.restricted}
-                  items={[
-                    {
-                      label: t.fields.maritalStatus,
-                      value: client.maritalStatus ? t.maritalStatuses[client.maritalStatus] : null,
-                      restricted,
-                    },
-                  ]}
-                />
-              }
-              renderFields={(fields) => <CivilFields fields={fields} t={t} />}
-            />
-          </>
-        ) : (
-          <EditableCard
-            {...card}
-            section="identityLegal"
-            title={t.sections.company}
-            defaultValue={{
-              legalName: v(client.legalName),
-              tradeName: v(client.tradeName),
-              incorporationDate: v(client.incorporationDate),
-            }}
-            view={
-              <InfoList
-                emptyLabel={empty}
-                restrictedLabel={t.values.restricted}
-                items={[
-                  { label: t.fields.legalName, value: client.legalName, wide: true },
-                  { label: t.fields.tradeName, value: client.tradeName },
-                  { label: t.fields.incorporationDate, value: date(client.incorporationDate) },
-                ]}
-              />
-            }
-            renderFields={(fields) => <LegalIdentityFields fields={fields} t={t} />}
+      <div className="space-y-5">
+        {personal}
+
+        <div className="grid items-stretch gap-5 lg:grid-cols-2">
+          {showFamily ? (
+            <FamilyCard clientId={subject.clientId} relationships={relationships} locale={locale} t={t} />
+          ) : null}
+          <TaxIdentifiersCard
+            className={showFamily ? undefined : "lg:col-span-2"}
+            subject={subject}
+            type={client.type}
+            taxIdentifiers={client.taxIdentifiers}
+            locale={locale}
+            t={t}
+            errors={errors}
+            canEdit={canEdit}
+            canChangeSensitive={canChangeSensitive && client.sensitiveDataVisible}
           />
-        )}
-
-        <EditableCard
-          {...card}
-          section="contact"
-          title={t.sections.contact}
-          defaultValue={{
-            email: v(client.email),
-            phone: v(client.phone),
-            preferredLanguage: v(client.preferredLanguage),
-          }}
-          view={
-            <InfoList
-              emptyLabel={empty}
-              restrictedLabel={t.values.restricted}
-              items={[
-                {
-                  label: t.fields.email,
-                  value: client.email ? (
-                    <a href={`mailto:${client.email}`} className="text-brand-700 hover:underline">
-                      {client.email}
-                    </a>
-                  ) : null,
-                  wide: true,
-                },
-                {
-                  label: t.fields.phone,
-                  value: client.phone ? (
-                    <a href={`tel:${client.phone}`} className="text-brand-700 hover:underline">
-                      {formatPhone(client.phone)}
-                    </a>
-                  ) : null,
-                },
-                {
-                  label: t.fields.preferredLanguage,
-                  value: client.preferredLanguage ? t.languages[client.preferredLanguage] : null,
-                },
-              ]}
-            />
-          }
-          renderFields={(fields) => <ContactFields fields={fields} t={t} locale={locale} />}
-        />
-
-        <TaxIdentifiersCard
-          subject={subject}
-          type={client.type}
-          taxIdentifiers={client.taxIdentifiers}
-          locale={locale}
-          t={t}
-          errors={errors}
-          canEdit={canEdit}
-          canChangeSensitive={canChangeSensitive && client.sensitiveDataVisible}
-        />
+        </div>
 
         <AddressesCard subject={subject} type={client.type} addresses={client.addresses} locale={locale} t={t} errors={errors} canEdit={canEdit} />
 
@@ -240,7 +238,6 @@ export function PartySheet(props: Props) {
             {...card}
             section="commercial"
             title={t.sections.commercial}
-            className="lg:col-span-2"
             defaultValue={{
               startDate: v(commercial.startDate),
               interests: commercial.interests,
@@ -297,22 +294,6 @@ export function PartySheet(props: Props) {
             renderFields={(fields) => <CommercialFields fields={fields} t={t} />}
           />
         ) : null}
-
-        <EditableCard
-          {...card}
-          section="notes"
-          title={t.sections.notes}
-          className="lg:col-span-2"
-          defaultValue={{ notes: v(client.notes) }}
-          view={
-            client.notes ? (
-              <p className="text-sm leading-relaxed whitespace-pre-line text-ink">{client.notes}</p>
-            ) : (
-              <p className="text-sm text-ink-faint">{empty}</p>
-            )
-          }
-          renderFields={(fields) => <NotesFields fields={fields} t={t} />}
-        />
       </div>
 
       <footer className="flex flex-col gap-1 border-t border-line pt-3 text-xs text-ink-faint sm:flex-row sm:justify-between">

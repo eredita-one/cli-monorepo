@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { addRelationshipSchema, APPLICABLE_DETAIL_FIELDS, RELATION_TYPE, RELATIONS, updateRelationshipSchema } from "./relationships";
+import {
+  addRelationshipSchema,
+  APPLICABLE_DETAIL_FIELDS,
+  isNaturalOnlyRelation,
+  RELATION_TYPE,
+  RELATIONS,
+  updateRelationshipSchema,
+} from "./relationships";
 
 /** Erros de campo de um resultado do Zod: `{ "details.endDate": ["endBeforeStart"] }`. */
 function errorsOf(result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) {
@@ -19,6 +26,24 @@ describe("tipos das relações", () => {
     expect(RELATION_TYPE.CHILD).toBe("PARENT");
     expect(RELATION_TYPE.WARD).toBe("LEGAL_GUARDIAN");
     expect(APPLICABLE_DETAIL_FIELDS.PARENT).toEqual([]);
+  });
+
+  it("parentesco ampliado: tipos gravados, sem dados e só entre pessoas físicas", () => {
+    expect(RELATION_TYPE.GRANDCHILD).toBe("GRANDPARENT");
+    expect(RELATION_TYPE.NIECE_NEPHEW).toBe("AUNT_UNCLE");
+    expect(RELATION_TYPE.SIBLING).toBe("SIBLING");
+    for (const type of ["GRANDPARENT", "SIBLING", "AUNT_UNCLE"] as const) {
+      expect(APPLICABLE_DETAIL_FIELDS[type]).toEqual([]);
+    }
+    for (const relation of ["GRANDPARENT", "GRANDCHILD", "SIBLING", "AUNT_UNCLE", "NIECE_NEPHEW"] as const) {
+      expect(isNaturalOnlyRelation(relation)).toBe(true);
+      expect(
+        errorsOf(addRelationshipSchema.safeParse({ relation, partyId: PARTY, details: { startDate: "2010-01-01" } })),
+      ).toEqual({ "details.startDate": ["notApplicable"] });
+      expect(
+        errorsOf(addRelationshipSchema.safeParse({ relation, newParty: { type: "LEGAL_ENTITY", legalName: "X" } })).relation,
+      ).toEqual(["notForPartyType"]);
+    }
   });
 });
 

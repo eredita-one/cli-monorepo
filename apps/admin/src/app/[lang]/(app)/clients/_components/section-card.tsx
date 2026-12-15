@@ -4,6 +4,7 @@ import { getFormProps, useForm } from "@conform-to/react";
 import { parseWithZod } from "@conform-to/zod/v4";
 import { format } from "@repo/i18n/format";
 import { buttonClass } from "@repo/ui/dashboard/styles";
+import { ModalDialog } from "@repo/ui/dialog";
 import { PendingButton } from "@repo/ui/form";
 import { CLIENT_SECTIONS, type ClientSection } from "@repo/validation/clients";
 import { Pencil } from "lucide-react";
@@ -54,6 +55,34 @@ export function SheetCard({
 }
 
 /**
+ * Cartão da aba "Dados": mais respiro e o título em destaque, com a ação (editar, adicionar)
+ * à direita da mesma linha.
+ */
+export function ProfileCard({
+  title,
+  actions,
+  children,
+  className = "",
+}: {
+  title: string;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      className={`rounded-xl border border-line bg-white px-5 py-6 shadow-[0_2px_7px_rgb(21_55_41/0.02)] sm:px-7 ${className}`}
+    >
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[17px] font-semibold text-ink">{title}</h2>
+        {actions ? <div className="flex flex-wrap items-center gap-1.5">{actions}</div> : null}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/**
  * Cartão de uma seção da ficha com o seu "Editar": a edição acontece ali mesmo e salva só
  * aquela seção (PATCH com os campos dela). Sem permissão de editar, só leitura.
  */
@@ -69,6 +98,9 @@ export function EditableCard({
   view,
   renderFields,
   className,
+  editLabel,
+  extraHidden,
+  modal = false,
 }: {
   section: ClientSection;
   title: string;
@@ -82,14 +114,33 @@ export function EditableCard({
   view: ReactNode;
   renderFields: (fields: AnyFields, form: ListIntents) => ReactNode;
   className?: string;
+  /** Texto do botão de editar (padrão: "Modifica"). */
+  editLabel?: string;
+  /** Campos ocultos a mais no formulário (ex.: `withCivil` do cartão de dados pessoais). */
+  extraHidden?: Record<string, string>;
+  /** Edita num modal, com o cartão em leitura atrás (formulários longos, como os dados pessoais). */
+  modal?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const form = (
+    <SectionEditForm
+      extraHidden={extraHidden}
+      section={section}
+      subject={subject}
+      locale={locale}
+      t={t}
+      errors={errors}
+      defaultValue={defaultValue}
+      renderFields={renderFields}
+      onDone={() => setEditing(false)}
+    />
+  );
   return (
-    <SheetCard
+    <ProfileCard
       title={title}
       className={className}
       actions={
-        canEdit && !editing ? (
+        canEdit && (modal || !editing) ? (
           <button
             type="button"
             aria-label={format(t.actions.editSection, { section: title })}
@@ -97,30 +148,35 @@ export function EditableCard({
             className={buttonClass("ghost", "sm")}
           >
             <Pencil aria-hidden />
-            {t.actions.edit}
+            {editLabel ?? t.actions.edit}
           </button>
         ) : undefined
       }
     >
-      {editing ? (
-        <SectionEditForm
-          section={section}
-          subject={subject}
-          locale={locale}
-          t={t}
-          errors={errors}
-          defaultValue={defaultValue}
-          renderFields={renderFields}
-          onDone={() => setEditing(false)}
-        />
+      {modal ? (
+        <>
+          {view}
+          <ModalDialog
+            open={editing}
+            onClose={() => setEditing(false)}
+            title={editLabel ?? format(t.actions.editSection, { section: title })}
+            closeLabel={t.dialogs.close}
+            size="lg"
+          >
+            {form}
+          </ModalDialog>
+        </>
+      ) : editing ? (
+        form
       ) : (
         view
       )}
-    </SheetCard>
+    </ProfileCard>
   );
 }
 
 function SectionEditForm({
+  extraHidden,
   section,
   subject,
   locale,
@@ -130,6 +186,7 @@ function SectionEditForm({
   renderFields,
   onDone,
 }: {
+  extraHidden?: Record<string, string>;
   section: ClientSection;
   subject: PartySubject;
   locale: string;
@@ -161,6 +218,9 @@ function SectionEditForm({
       <input type="hidden" name="lang" value={locale} />
       <SubjectFields subject={subject} />
       <input type="hidden" name="section" value={section} />
+      {Object.entries(extraHidden ?? {}).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <FormErrorBanner state={state} hasFieldErrors={Object.keys(form.allErrors).length > 0} t={t} errors={errors} />
       {renderFields(fields as unknown as AnyFields, form)}
       <div className="flex flex-wrap justify-end gap-2 border-t border-line-soft pt-3">

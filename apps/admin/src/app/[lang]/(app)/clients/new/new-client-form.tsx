@@ -31,7 +31,6 @@ import {
   LegalIdentityFields,
   ListItemHeader,
   NaturalIdentityFields,
-  NotesFields,
   TaxIdentifierListFields,
 } from "../_components/sections";
 import type { AnyFields, ClientsText, ErrorsText, ListIntents } from "../_components/types";
@@ -255,10 +254,6 @@ function CreateForm({
               {t.actions.addAddress}
             </button>
           </div>
-        </FormSection>
-
-        <FormSection title={t.sections.notes}>
-          <NotesFields fields={f} t={t} />
         </FormSection>
 
         <FormSection title={t.sections.commercial}>
