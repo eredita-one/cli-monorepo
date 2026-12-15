@@ -4,6 +4,7 @@ import { FormSkeleton } from "@repo/ui/dashboard/skeletons";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireUser } from "@/auth";
+import { FreshOnNavigation } from "@/components/fresh-on-navigation";
 import { Notice, PageHeader } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { canChangeSensitiveClientData, canEditClients, canManagePortfolio } from "@/lib/access";
@@ -26,7 +27,9 @@ export default async function NewClientPage() {
         description={dict.clients.newIntro}
       />
       <Suspense fallback={<FormSkeleton label={sharedMessages[locale].shell.loading} />}>
-        <NewClient locale={locale} />
+        <FreshOnNavigation>
+          <NewClient locale={locale} />
+        </FreshOnNavigation>
       </Suspense>
     </div>
   );

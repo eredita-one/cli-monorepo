@@ -8,6 +8,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/auth";
 import { ActionForm } from "@/components/action-form";
+import { FreshOnNavigation } from "@/components/fresh-on-navigation";
 import { Badge, buttonClass, inputClass, Notice, PageHeader } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { canCreateUsers } from "@/lib/access";
@@ -32,7 +33,9 @@ export default async function NewUserPage() {
         description={dict.users.newDescription}
       />
       <Suspense fallback={<Skeleton lines={6} label={sharedMessages[locale].shell.loading} />}>
-        <NewUserForm locale={locale} />
+        <FreshOnNavigation>
+          <NewUserForm locale={locale} />
+        </FreshOnNavigation>
       </Suspense>
     </div>
   );

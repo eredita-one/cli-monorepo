@@ -4,6 +4,7 @@ import { Skeleton } from "@repo/ui/dashboard/blocks";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireUser } from "@/auth";
+import { FreshOnNavigation } from "@/components/fresh-on-navigation";
 import { Notice, PageHeader, Panel } from "@/components/ui";
 import { getDictionary, getLocale } from "@/i18n/get-dictionary";
 import { definableApps } from "@/lib/access";
@@ -25,7 +26,9 @@ export default async function NewProfilePage() {
     <div className="space-y-6">
       <PageHeader title={dict.profiles.new} />
       <Suspense fallback={<Skeleton lines={6} label={sharedMessages[locale].shell.loading} />}>
-        <NewProfile locale={locale} />
+        <FreshOnNavigation>
+          <NewProfile locale={locale} />
+        </FreshOnNavigation>
       </Suspense>
     </div>
   );

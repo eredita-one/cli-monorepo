@@ -17,6 +17,7 @@ import { TAX_IDENTIFIER_CATALOG, TAX_IDENTIFIER_TYPES, type PersonType } from "@
 import { Building2, ExternalLink, UserRound } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { PossibleDuplicate, TaxIdentifierMatch } from "@/lib/clients-api";
 import { addRelationshipAction } from "../../actions";
 import { errorOf, OptionField } from "../../_components/fields";
@@ -160,6 +161,13 @@ export function AddRelationshipForm({
     formRef.current?.requestSubmit();
   }, [selected]);
 
+  // Pessoa escolhida na busca: o `partyId` é um campo oculto, sem evento de digitação, e o
+  // erro de um envio anterior sem pessoa ficaria na tela. Renderiza o campo na hora e revalida.
+  function pickParty(party: PickedParty | null) {
+    flushSync(() => setSelected(party));
+    if (party && f.partyId!.errors) form.validate({ name: f.partyId!.name });
+  }
+
   function chooseExisting(person: PickedParty) {
     closeNotice();
     resubmitRef.current = true;
@@ -180,7 +188,6 @@ export function AddRelationshipForm({
       <form ref={formRef} {...getFormProps(form)} action={action} className="space-y-4">
         <input type="hidden" name="lang" value={locale} />
         <input type="hidden" name="clientId" value={clientId} />
-        <input ref={confirmRef} type="hidden" name={party.confirmPossibleDuplicate!.name} defaultValue="" />
 
         <FormErrorBanner state={state} hasFieldErrors={Object.keys(form.allErrors).length > 0} t={t} errors={errors} />
 
@@ -214,13 +221,16 @@ export function AddRelationshipForm({
                 type={naturalOnly ? "NATURAL_PERSON" : undefined}
                 excludePartyId={clientPartyId}
                 selected={selected}
-                onSelect={setSelected}
+                onSelect={pickParty}
                 error={partyError}
                 errorId={f.partyId!.errorId}
               />
             </>
           ) : (
             <div className="space-y-4">
+              {/* Só na pessoa nova: qualquer campo `newParty.*` no envio faz existir um `newParty`,
+                  e com `partyId` junto a validação recusa ("partyIdOrNewParty"). */}
+              <input ref={confirmRef} type="hidden" name={party.confirmPossibleDuplicate!.name} defaultValue="" />
               {partyError ? <p className="text-xs text-red-700">{partyError}</p> : null}
               {naturalOnly ? null : (
                 <Segmented
